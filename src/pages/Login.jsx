@@ -1,0 +1,133 @@
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+
+export default function Login() {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const navigate = useNavigate();
+
+  const handleLogin = (e) => {
+    e.preventDefault();
+    localStorage.setItem('taskpilot-auth', 'true');
+    navigate('/');
+  };
+
+  return (
+    <div className="auth-page">
+      <div className="auth-left">
+        <div className="auth-container">
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '40px' }}>
+            <div className="sidebar-logo-icon">TP</div>
+            <span className="sidebar-logo-text" style={{ fontSize: '20px' }}>Task Pilot</span>
+          </div>
+
+          <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--color-primary)', textTransform: 'uppercase', letterSpacing: '1.5px', marginBottom: '12px' }}>Welcome Back</div>
+          <h2 style={{ fontSize: '36px', fontWeight: 800, marginBottom: '12px', letterSpacing: '-0.5px', lineHeight: 1.2 }}>
+            Back to your <span style={{ color: 'var(--color-primary)' }}>best work.</span>
+          </h2>
+          <p style={{ color: 'var(--color-text-secondary)', marginBottom: '40px', fontSize: '16px', lineHeight: 1.6 }}>
+            Sign in to keep your tasks, updates, and priorities moving.
+          </p>
+
+          <form onSubmit={handleLogin}>
+            <div className="form-group" style={{ marginBottom: '24px' }}>
+              <label className="form-label" style={{ fontSize: '14px', marginBottom: '10px' }}>Email address</label>
+              <div className="input-with-icon">
+                <svg className="input-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                  <polyline points="22,6 12,13 2,6"></polyline>
+                </svg>
+                <input 
+                  type="email" 
+                  className="input" 
+                  style={{ padding: '14px 16px 14px 48px', fontSize: '15px' }}
+                  placeholder="" 
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required 
+                />
+              </div>
+            </div>
+
+            <div className="form-group" style={{ marginBottom: '32px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '10px' }}>
+                <label className="form-label" style={{ marginBottom: 0, fontSize: '14px' }}>Password</label>
+                <span style={{ fontSize: '14px', color: 'var(--color-primary)', cursor: 'pointer', fontWeight: 600 }}>Forgot password?</span>
+              </div>
+              <div className="input-with-icon">
+                <svg className="input-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                </svg>
+                <input 
+                  type="password" 
+                  className="input" 
+                  style={{ padding: '14px 16px 14px 48px', fontSize: '15px' }}
+                  placeholder="" 
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required 
+                />
+              </div>
+            </div>
+
+            <button type="submit" className="btn btn-gradient" style={{ padding: '16px', fontSize: '16px', letterSpacing: '0.5px' }}>
+              Sign in to Task Pilot
+            </button>
+
+            <div style={{ textAlign: 'center', marginTop: '32px', fontSize: '15px', color: 'var(--color-text-secondary)' }}>
+              New to Task Pilot? <Link to="/register" style={{ color: 'var(--color-primary)', fontWeight: 600 }}>Create an account</Link>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div className="auth-right">
+        <div style={{ position: 'absolute', top: '-15%', right: '-15%', width: '600px', height: '600px', background: 'radial-gradient(circle, rgba(124,58,237,0.4) 0%, rgba(0,0,0,0) 70%)', filter: 'blur(60px)', borderRadius: '50%' }}></div>
+        <div style={{ position: 'absolute', bottom: '-10%', left: '-10%', width: '500px', height: '500px', background: 'radial-gradient(circle, rgba(59,130,246,0.3) 0%, rgba(0,0,0,0) 70%)', filter: 'blur(60px)', borderRadius: '50%' }}></div>
+        
+        <div style={{ position: 'relative', zIndex: 10, maxWidth: '480px', margin: '0 auto' }}>
+          <h1 style={{ fontSize: '48px', fontWeight: 800, lineHeight: 1.1, marginBottom: '48px', textShadow: '0 4px 20px rgba(0,0,0,0.3)' }}>
+            Your focus,<br />beautifully <span style={{ color: '#93c5fd' }}>organized.</span>
+          </h1>
+
+          <div style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', backdropFilter: 'blur(20px)', borderRadius: '24px', padding: '24px', boxShadow: '0 20px 40px rgba(0,0,0,0.2)' }}>
+            <div style={{ display: 'flex', gap: '8px', marginBottom: '24px' }}>
+              <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: 'rgba(255,255,255,0.2)' }}></div>
+              <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: 'rgba(255,255,255,0.2)' }}></div>
+              <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: 'rgba(255,255,255,0.2)' }}></div>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <div style={{ height: '60px', background: 'rgba(255,255,255,0.08)', borderRadius: '12px', display: 'flex', alignItems: 'center', padding: '0 20px', gap: '16px' }}>
+                 <div style={{ width: '24px', height: '24px', borderRadius: '6px', background: '#3b82f6', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                 </div>
+                 <div style={{ flex: 1 }}>
+                   <div style={{ height: '8px', width: '60%', background: 'rgba(255,255,255,0.8)', borderRadius: '4px', marginBottom: '6px' }}></div>
+                   <div style={{ height: '6px', width: '40%', background: 'rgba(255,255,255,0.4)', borderRadius: '4px' }}></div>
+                 </div>
+              </div>
+
+              <div style={{ height: '60px', background: 'rgba(255,255,255,0.03)', borderRadius: '12px', display: 'flex', alignItems: 'center', padding: '0 20px', gap: '16px', border: '1px solid rgba(255,255,255,0.05)' }}>
+                 <div style={{ width: '24px', height: '24px', borderRadius: '6px', border: '2px solid rgba(255,255,255,0.3)' }}></div>
+                 <div style={{ flex: 1 }}>
+                   <div style={{ height: '8px', width: '70%', background: 'rgba(255,255,255,0.6)', borderRadius: '4px', marginBottom: '6px' }}></div>
+                   <div style={{ height: '6px', width: '30%', background: 'rgba(255,255,255,0.3)', borderRadius: '4px' }}></div>
+                 </div>
+              </div>
+
+               <div style={{ height: '60px', background: 'rgba(255,255,255,0.03)', borderRadius: '12px', display: 'flex', alignItems: 'center', padding: '0 20px', gap: '16px', border: '1px solid rgba(255,255,255,0.05)' }}>
+                 <div style={{ width: '24px', height: '24px', borderRadius: '6px', border: '2px solid rgba(255,255,255,0.3)' }}></div>
+                 <div style={{ flex: 1 }}>
+                   <div style={{ height: '8px', width: '50%', background: 'rgba(255,255,255,0.6)', borderRadius: '4px', marginBottom: '6px' }}></div>
+                   <div style={{ height: '6px', width: '25%', background: 'rgba(255,255,255,0.3)', borderRadius: '4px' }}></div>
+                 </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
