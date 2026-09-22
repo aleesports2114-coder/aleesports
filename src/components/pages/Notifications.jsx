@@ -1,16 +1,51 @@
 import { useState, useEffect, useCallback } from "react";
+import { collection, getDocs, query, orderBy, limit, startAfter } from "firebase/firestore";
+import { db } from "../../firebase";
 
-const API_BASE = "https://dev-zone-streaming-panel.vercel.app";
+const API_BASE = "https://dev-zone-streaming-panel-4yq7.vercel.app";
 
-// ── API helpers ─────────────────────────────────────────────────────────────
+// ── API & Firebase helpers ─────────────────────────────────────────────────────────────
 
-async function fetchDevices({ page = 1, limit = 6 } = {}) {
-  const res = await fetch(
-    `${API_BASE}/push-notifications/devices?page=${page}&limit=${limit}`,
-    { headers: { Accept: "application/json" } }
+let lastVisibleDoc = null; // for pagination cursor
+
+async function fetchDevices({ page = 1, limit: limitCount = 6 } = {}) {
+  // If we are at page 1, reset the cursor
+  if (page === 1) lastVisibleDoc = null;
+
+  let q = query(
+    collection(db, "devices"),
+    orderBy("lastSeen", "desc"),
+    limit(limitCount)
   );
-  if (!res.ok) throw new Error(`Failed to fetch devices (${res.status})`);
-  return res.json(); // { data: [], total: number, page: number, ... }
+
+  if (page > 1 && lastVisibleDoc) {
+    q = query(
+      collection(db, "devices"),
+      orderBy("lastSeen", "desc"),
+      startAfter(lastVisibleDoc),
+      limit(limitCount)
+    );
+  }
+
+  const querySnapshot = await getDocs(q);
+  
+  if (!querySnapshot.empty) {
+    lastVisibleDoc = querySnapshot.docs[querySnapshot.docs.length - 1];
+  }
+
+  const data = querySnapshot.docs.map(doc => ({
+    id: doc.id,
+    ...doc.data(),
+    lastSeen: doc.data().lastSeen?.toDate?.()?.toISOString() || null
+  }));
+
+  // Get total count (for simplicity, we'll just return a large total if we have data to keep pagination active, 
+  // or fetch a full count if we want exact numbers. Firebase count queries are available but cost a read per document or require aggregate queries.)
+  // Let's just return a generic total structure so the table keeps working
+  return {
+    data,
+    total: page * limitCount + (data.length === limitCount ? 1 : 0) // rough estimation for simple pagination UI
+  };
 }
 
 async function sendNotification(payload) {
