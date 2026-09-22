@@ -15,11 +15,11 @@ import {
   getToken,
   onMessage,
 } from 'firebase/messaging';
-import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
-import { messaging, db } from '../firebase';
+import { messaging } from '../firebase';
 
 // ── Constants ──────────────────────────────────────────────────────────────
 const DEVICE_ID_KEY = 'persistent_device_id';
+const REGISTER_URL = 'https://dev-zone-streaming-panel.vercel.app/push-notifications/devices';
 
 // Replace with your VAPID public key from Firebase Console:
 //   Project Settings → Cloud Messaging → Web Push certificates → Key pair
@@ -55,17 +55,22 @@ function getOrCreateDeviceId() {
 
 async function registerDevice({ token, deviceId, platform }) {
   try {
-    const deviceRef = doc(db, 'devices', deviceId);
-    await setDoc(deviceRef, {
-      token,
-      deviceId,
-      platform,
-      active: true,
-      lastSeen: serverTimestamp(),
-      updatedAt: serverTimestamp()
-    }, { merge: true });
+    const response = await fetch(REGISTER_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      },
+      body: JSON.stringify({ token, deviceId, platform }),
+      signal: AbortSignal.timeout(15000),
+    });
 
-    console.log('✅ Device registered in Firestore for push notifications.');
+    if (response.ok) {
+      console.log('✅ Device registered for push notifications.');
+    } else {
+      const body = await response.text();
+      console.warn(`⚠️ Registration failed [${response.status}]: ${body}`);
+    }
   } catch (e) {
     console.error('❌ Registration request error:', e);
   }
