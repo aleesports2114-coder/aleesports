@@ -28,64 +28,62 @@ export default async function handler(req, res) {
     const app = getFirebaseApp();
     const db  = getFirestore(app);
 
-    // Fetch without orderBy to avoid index errors — sort in JS instead
     const [catSnap, subSnap, vidSnap] = await Promise.all([
       getDocs(collection(db, "categories")),
       getDocs(collection(db, "subCategories")),
       getDocs(collection(db, "videos")),
     ]);
 
-    // ── Map categories ─────────────────────────────────────────────────────
+    // ── Categories ────────────────────────────────────────────────────────
     const categories = catSnap.docs.map(d => ({
       category_id:   d.id,
       category_name: d.data().name ?? "",
-      imageUrl:      d.data().imageUrl ?? "",
     }));
 
-    // ── Map subCategories ──────────────────────────────────────────────────
-    // selectedCategories field stores an array of category document IDs
+    // ── SubCategories ─────────────────────────────────────────────────────
+    // FIX: field is "categories" (array of category NAMES, not IDs)
     const subCategories = subSnap.docs.map(d => {
       const data = d.data();
-      // Handle both array and object formats just in case
-      let selectedCats = data.selectedCategories ?? [];
-      if (!Array.isArray(selectedCats)) {
-        selectedCats = Object.values(selectedCats);
-      }
+      let cats = data.categories ?? data.selectedCategories ?? [];
+      if (!Array.isArray(cats)) cats = Object.values(cats);
       return {
         subcategory_id:        d.id,
-        subcategory_name:      data.name       ?? "",
-        subcategory_thumbnail: data.imageUrl   ?? "",
-        status:                data.status     ?? true,
-        selectedCategories:    selectedCats,
+        subcategory_name:      data.name     ?? "",
+        subcategory_thumbnail: data.imageUrl ?? "",
+        status:                data.status   ?? true,
+        linkedCategoryNames:   cats,  // e.g. ["IND", "Pakistan"]
       };
     });
 
-    // ── Map videos ─────────────────────────────────────────────────────────
-    // subCategoryId links video to subcategory
-    // imageUrl → thumbnail, videoUrls → url
+    // ── Videos ────────────────────────────────────────────────────────────
+    // FIX: videoUrls is an ARRAY — take first element as the stream url
     const videos = vidSnap.docs.map(d => {
       const data = d.data();
+      const rawUrls = data.videoUrls ?? [];
+      const url = Array.isArray(rawUrls)
+        ? (rawUrls[0] ?? "")
+        : (rawUrls ?? "");
+
       return {
         id:             d.id,
         subcategory_id: data.subCategoryId ?? null,
         label:          data.label         ?? "",
         thumbnail:      data.imageUrl      ?? "",
-        url:            data.videoUrls     ?? "",
+        url,
         description:    data.description   ?? "",
         highlights:     data.highlights    ?? false,
         status:         data.status        ?? true,
       };
     });
 
-    // ── Build nested response ──────────────────────────────────────────────
+    // ── Build nested response ─────────────────────────────────────────────
+    // SubCategories link to categories by NAME (not ID)
     const result = categories.map(cat => {
-      // Subcategories that belong to this category
       const subCatsForCategory = subCategories.filter(sub =>
-        sub.selectedCategories.includes(cat.category_id)
+        sub.linkedCategoryNames.includes(cat.category_name)
       );
 
       const subcategoriesNested = subCatsForCategory.map(sub => {
-        // Videos for this subcategory (only active ones)
         const videosForSub = videos
           .filter(v => v.subcategory_id === sub.subcategory_id && v.status !== false)
           .map(v => ({
