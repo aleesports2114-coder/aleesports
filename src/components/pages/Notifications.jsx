@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+﻿import { useState, useEffect, useCallback } from "react";
 import { collection, getDocs, query, orderBy, limit, startAfter } from "firebase/firestore";
 import { db } from "../../firebase";
 
@@ -28,7 +28,7 @@ async function fetchDevices({ page = 1, limit: limitCount = 6 } = {}) {
   }
 
   const querySnapshot = await getDocs(q);
-  
+
   if (!querySnapshot.empty) {
     lastVisibleDoc = querySnapshot.docs[querySnapshot.docs.length - 1];
   }

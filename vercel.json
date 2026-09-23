@@ -1,8 +1,12 @@
-﻿{
+{
   "rewrites": [
     {
       "source": "/push-notifications/(.*)",
       "destination": "/api/push-notifications/$1"
+    },
+    {
+      "source": "/content",
+      "destination": "/api/content/index"
     },
     {
       "source": "/(.*)",
