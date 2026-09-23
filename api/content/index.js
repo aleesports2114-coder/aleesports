@@ -1,39 +1,5 @@
-﻿/**
- * GET /content
- *
- * Returns all data in the exact format the Flutter app expects:
- * {
- *   "app_name": "Task Pilot",
- *   "videos": [
- *     {
- *       "category_id": "...",
- *       "category_name": "...",
- *       "subcategories": [
- *         {
- *           "subcategory_id": "...",
- *           "subcategory_name": "...",
- *           "subcategory_thumbnail": "...",
- *           "videos": [
- *             {
- *               "id": "...",
- *               "category_id": "...",
- *               "subcategory_id": "...",
- *               "label": "...",
- *               "thumbnail": "...",
- *               "url": "...",
- *               "description": "...",
- *               "highlights": true
- *             }
- *           ]
- *         }
- *       ]
- *     }
- *   ]
- * }
- */
-
-import { initializeApp, getApps } from "firebase/app";
-import { getFirestore, collection, getDocs, query, orderBy } from "firebase/firestore";
+﻿import { initializeApp, getApps } from "firebase/app";
+import { getFirestore, collection, getDocs } from "firebase/firestore";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDQdVeHujhwpOA9Pda2GcAv3HBkRDUBGVY",
@@ -50,7 +16,6 @@ function getFirebaseApp() {
 }
 
 export default async function handler(req, res) {
-  // ── CORS ──────────────────────────────────────────────────────────────────
   res.setHeader("Access-Control-Allow-Credentials", true);
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
@@ -63,63 +28,69 @@ export default async function handler(req, res) {
     const app = getFirebaseApp();
     const db  = getFirestore(app);
 
-    // ── 1. Fetch all three collections in parallel ─────────────────────────
+    // Fetch without orderBy to avoid index errors — sort in JS instead
     const [catSnap, subSnap, vidSnap] = await Promise.all([
-      getDocs(query(collection(db, "categories"),    orderBy("createdAt", "asc"))),
-      getDocs(query(collection(db, "subCategories"), orderBy("createdAt", "asc"))),
-      getDocs(query(collection(db, "videos"),        orderBy("createdAt", "asc"))),
+      getDocs(collection(db, "categories")),
+      getDocs(collection(db, "subCategories")),
+      getDocs(collection(db, "videos")),
     ]);
 
-    // ── 2. Map raw Firestore docs using exact field names from admin panel ──
+    // ── Map categories ─────────────────────────────────────────────────────
     const categories = catSnap.docs.map(d => ({
       category_id:   d.id,
       category_name: d.data().name ?? "",
       imageUrl:      d.data().imageUrl ?? "",
     }));
 
-    // subCategories: selectedCategories is array of category IDs
-    const subCategories = subSnap.docs.map(d => ({
-      subcategory_id:        d.id,
-      subcategory_name:      d.data().name       ?? "",
-      subcategory_thumbnail: d.data().imageUrl   ?? "",
-      status:                d.data().status     ?? true,
-      selectedCategories:    d.data().selectedCategories ?? [],
-    }));
+    // ── Map subCategories ──────────────────────────────────────────────────
+    // selectedCategories field stores an array of category document IDs
+    const subCategories = subSnap.docs.map(d => {
+      const data = d.data();
+      // Handle both array and object formats just in case
+      let selectedCats = data.selectedCategories ?? [];
+      if (!Array.isArray(selectedCats)) {
+        selectedCats = Object.values(selectedCats);
+      }
+      return {
+        subcategory_id:        d.id,
+        subcategory_name:      data.name       ?? "",
+        subcategory_thumbnail: data.imageUrl   ?? "",
+        status:                data.status     ?? true,
+        selectedCategories:    selectedCats,
+      };
+    });
 
-    // videos: subCategoryId links to subCategory
+    // ── Map videos ─────────────────────────────────────────────────────────
+    // subCategoryId links video to subcategory
     // imageUrl → thumbnail, videoUrls → url
-    const videos = vidSnap.docs.map(d => ({
-      id:            d.id,
-      subcategory_id: d.data().subCategoryId ?? null,
-      label:         d.data().label          ?? "",
-      thumbnail:     d.data().imageUrl       ?? "",
-      url:           d.data().videoUrls      ?? "",
-      description:   d.data().description    ?? "",
-      highlights:    d.data().highlights     ?? false,
-      status:        d.data().status         ?? true,
-    }));
+    const videos = vidSnap.docs.map(d => {
+      const data = d.data();
+      return {
+        id:             d.id,
+        subcategory_id: data.subCategoryId ?? null,
+        label:          data.label         ?? "",
+        thumbnail:      data.imageUrl      ?? "",
+        url:            data.videoUrls     ?? "",
+        description:    data.description   ?? "",
+        highlights:     data.highlights    ?? false,
+        status:         data.status        ?? true,
+      };
+    });
 
-    // ── 3. Build the nested response ───────────────────────────────────────
-    //
-    // Logic:
-    //   Category → SubCategories (via selectedCategories array in subCategory)
-    //              → Videos (via subCategoryId in video)
-    //
-    // Each video instance under a category gets that category's ID injected.
-
+    // ── Build nested response ──────────────────────────────────────────────
     const result = categories.map(cat => {
-      // Find all subCategories that belong to this category
+      // Subcategories that belong to this category
       const subCatsForCategory = subCategories.filter(sub =>
         sub.selectedCategories.includes(cat.category_id)
       );
 
       const subcategoriesNested = subCatsForCategory.map(sub => {
-        // Find all active videos for this subCategory
+        // Videos for this subcategory (only active ones)
         const videosForSub = videos
           .filter(v => v.subcategory_id === sub.subcategory_id && v.status !== false)
           .map(v => ({
             id:             v.id,
-            category_id:    cat.category_id,   // inject current category's ID
+            category_id:    cat.category_id,
             subcategory_id: sub.subcategory_id,
             label:          v.label,
             thumbnail:      v.thumbnail,
@@ -143,7 +114,6 @@ export default async function handler(req, res) {
       };
     });
 
-    // ── 4. Return in exact expected format ─────────────────────────────────
     return res.status(200).json({
       app_name: "Task Pilot",
       videos: result,

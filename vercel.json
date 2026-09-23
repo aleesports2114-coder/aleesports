@@ -9,6 +9,10 @@
       "destination": "/api/content/index"
     },
     {
+      "source": "/debug",
+      "destination": "/api/debug"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
