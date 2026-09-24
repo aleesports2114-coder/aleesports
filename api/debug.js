@@ -1,4 +1,4 @@
-import contentHandler from "./content/index.js";
+
 import { initializeApp, getApps } from "firebase/app";
 import { getFirestore, collection, getDocs } from "firebase/firestore";
 
@@ -17,11 +17,6 @@ function getFirebaseApp() {
 }
 
 export default async function handler(req, res) {
-  // If ?raw=true is passed, return the raw flat Firestore documents for debugging
-  const isRaw = req.query?.raw === "true" || req.url?.includes("raw=true");
-  if (!isRaw) {
-    return contentHandler(req, res);
-  }
 
   res.setHeader("Access-Control-Allow-Origin", "*");
 
