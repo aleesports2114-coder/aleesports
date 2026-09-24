@@ -112,7 +112,7 @@ function SubCatDropdown({ options, value, onChange, placeholder = 'Select a sub 
               ×
             </span>
           </>
-        ) : (
+        ) : (         
           <span style={{ color: 'var(--color-text-muted)', fontSize: '14px', flex: 1 }}>{placeholder}</span>
         )}
         <svg style={{ flexShrink: 0, transition: 'transform .2s', transform: open ? 'rotate(180deg)' : 'rotate(0deg)' }}
