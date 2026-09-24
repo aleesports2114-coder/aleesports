@@ -5,7 +5,31 @@
       "destination": "/api/push-notifications/$1"
     },
     {
+      "source": "/app-content",
+      "destination": "/api/content/index"
+    },
+    {
+      "source": "/app-content/",
+      "destination": "/api/content/index"
+    },
+    {
+      "source": "/app-content/(.*)",
+      "destination": "/api/content/index"
+    },
+    {
       "source": "/content",
+      "destination": "/api/content/index"
+    },
+    {
+      "source": "/content/",
+      "destination": "/api/content/index"
+    },
+    {
+      "source": "/api/videos",
+      "destination": "/api/content/index"
+    },
+    {
+      "source": "/videos-api",
       "destination": "/api/content/index"
     },
     {

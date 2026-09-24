@@ -1,4 +1,5 @@
-﻿import { initializeApp, getApps } from "firebase/app";
+import contentHandler from "./content/index.js";
+import { initializeApp, getApps } from "firebase/app";
 import { getFirestore, collection, getDocs } from "firebase/firestore";
 
 const firebaseConfig = {
@@ -16,6 +17,12 @@ function getFirebaseApp() {
 }
 
 export default async function handler(req, res) {
+  // If ?raw=true is passed, return the raw flat Firestore documents for debugging
+  const isRaw = req.query?.raw === "true" || req.url?.includes("raw=true");
+  if (!isRaw) {
+    return contentHandler(req, res);
+  }
+
   res.setHeader("Access-Control-Allow-Origin", "*");
 
   if (req.method === "OPTIONS") return res.status(200).end();
@@ -30,7 +37,6 @@ export default async function handler(req, res) {
       getDocs(collection(db, "videos")),
     ]);
 
-    // Return raw Firestore data so we can see exactly what is stored
     return res.status(200).json({
       categories: catSnap.docs.map(d => ({ id: d.id, ...d.data() })),
       subCategories: subSnap.docs.map(d => ({ id: d.id, ...d.data() })),
