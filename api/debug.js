@@ -24,7 +24,7 @@ export default async function handler(req, res) {
 
   try {
     const app = getFirebaseApp();
-    const db  = getFirestore(app);
+    const db = getFirestore(app);
 
     const [catSnap, subSnap, vidSnap] = await Promise.all([
       getDocs(collection(db, "categories")),

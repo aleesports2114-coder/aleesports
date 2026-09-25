@@ -1,4 +1,4 @@
-﻿import { initializeApp } from "firebase/app";
+import { initializeApp } from "firebase/app";
 import { getFirestore, doc, setDoc, serverTimestamp } from "firebase/firestore";
 
 // Firebase config (should match src/firebase.js)
@@ -43,6 +43,10 @@ export default async function handler(req, res) {
     const { token, deviceId, platform } = req.body;
     if (!token || !deviceId) {
       return res.status(400).json({ error: "Missing token or deviceId" });
+    }
+
+    if (platform === "web") {
+      return res.status(200).json({ success: true, message: "Web platform ignored" });
     }
 
     const deviceRef = doc(db, "devices", deviceId);

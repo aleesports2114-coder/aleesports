@@ -1,4 +1,4 @@
-﻿import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { collection, getDocs, query, orderBy, limit, startAfter } from "firebase/firestore";
 import { db } from "../../firebase";
 
@@ -52,8 +52,15 @@ async function sendNotification(payload) {
     body: JSON.stringify(payload),
   });
   if (!res.ok) {
-    const text = await res.text();
-    throw new Error(text || `Error ${res.status}`);
+    let errMsg = `Error ${res.status}`;
+    try {
+      const data = await res.json();
+      errMsg = data.error || errMsg;
+    } catch {
+      const text = await res.text();
+      errMsg = text || errMsg;
+    }
+    throw new Error(errMsg);
   }
   return res.json();
 }
@@ -471,7 +478,13 @@ export default function Notifications() {
                 id="send-notification-btn"
                 type="submit"
                 className="btn btn-primary"
-                disabled={sending || !title.trim() || !body.trim()}
+                disabled={
+                  sending || 
+                  !title.trim() || 
+                  !body.trim() || 
+                  (sendTo === "topic" && !topic.trim()) || 
+                  (sendTo === "specific" && selectedDevices.length === 0)
+                }
                 style={{
                   padding: "10px 20px", borderRadius: "var(--radius-sm)",
                   display: "inline-flex", alignItems: "center", gap: "8px",
