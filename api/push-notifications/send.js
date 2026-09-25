@@ -1,9 +1,29 @@
 import { initializeApp, getApps } from "firebase/app";
 import { getFirestore, collection, getDocs } from "firebase/firestore";
 import { GoogleAuth } from "google-auth-library";
-import serviceAccount from "./serviceAccount.json" assert { type: "json" };
 
-// ── Firebase Client ──────────────────────────────────────────────────────────
+// ── Service Account (embedded to avoid Vercel JSON import issues) ────────────
+const SERVICE_ACCOUNT = process.env.FCM_SERVICE_ACCOUNT_JSON
+  ? JSON.parse(process.env.FCM_SERVICE_ACCOUNT_JSON)
+  : {
+      type: "service_account",
+      project_id: "live-cricket-tv-hd-591c1",
+      private_key_id: "7acca2e13c048d21f3e9517150685335d62be978",
+      private_key:
+        "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQC2eJj9jSiBIcu9\n9s/VGzSUF6TUBN8e4afexOvZ6XfVSxFokKSAXRc+wBVsLVD1wnL5C6HGpziKHGM0\nnlxD7VnE/NFTYmQuLv9EQfPsfC7xD+9Fz6LUtyLcOB3va9RvOisVVzYVuDKv129k\nspKr2Jr78hFvQPxMMP/Vr3b1CHunas0pn3vBd1xBrBGkP9B3kpHadhePr0GfvyD5\nQwuXUlptNPlYY1MXMZUXxUK8cQCcBBF+FdxyD+Y0l/p3qmUTiCOC7EzW+YOIbn9W\nrNm+nHg81Ct7X9S1qIyginTJLTQhf44aIaE99Bt3Ne/9WPh4llepT/wIlSpB7yqi\nYb3jbcExAgMBAAECggEADFyvQL5HeDgp7XzDJ9ToAwB3EkYiN51iGh2NPP4sOC8V\nxtfFzUyBPqcUzHdlfMDnuSeoliTOF81Ei1QPPCrgYhAevl90GgzlDmLJe8QOChbi\nRwCCL5cYrYK/xHCxu7ddI9z8tQv9oxwdV90hQrMyDM+hjsAAV8kaDAgPLxqcBgOA\n+Q3MM2JHxlxclmm79oj773qBeu4xuYmFvqk0aXrCcYS8l3GTpI9UORpR/7aIqxWu\nBU1ZMtpMdiypEUBdYLvZNrRKV7epV+bHuT3FKX0f4lOhh6wJZ/KZWrfxoQJzI3CC\nRIIuH8HTDN5L+MAGhp/Gfd5sUz002PtosOK5HdyagQKBgQDnCnJb7iTM/mjcbcKJ\nBY5I2AHNB7UCYAJrSsrd5PrGRW5P09D5FPmKTAZ7oAVvbbnkenXuJvPtOhy/um4R\nowT87S6+ywVS6f6o9QF9Tk9Z+P13feXqPEuI06rCyGMn+Vrsfoi3bHhoSCXjYqUT\npJ5Z8x0MUXvj6tJybCtKiSgx5QKBgQDKLu4W/k6v+a75FsJUznHsRPc76yrfUnYt\nmU/fIKGdmF78w96+NbV1yJmyssK5N5w3c4RXcwmPyJm3Zm+a3yTw7nJPFYZZPC5c\nJWN/E3S1IQqabioOOQRgqyB7hO+huicR3cMylfvEyYHurWJK2DfPuK7joGibURnb\nBR9Fp28NXQKBgQDY8WREki8YFeOc56t9QixCliHKxevfmQtsd8RZ60LWnidg6cIV\nwO44P/7uYmn4IY4lzh+iSg1Nuf14wrPL98kdPhFgsf4DxxiKydRmNvwnvbczVpJn\nCcrbZfW4BLWmuWv5GS+DHGVLdkOtadkbwr22NKQYBwNQFhUZwBw+Vt/ZSQKBgEiB\nF+SrAfDdaz/sR3g+KGCAQuD77n3zhmnHxvrPKuXnFHk0jJZNkGtSqruIm4fsR1sj\nU9xAZrdnSqiYVYGGcCrud5OgtnMdv8pPpiSWB45E8RZ8VxyOmeFIvPdOrtiidwxT\nKILlgkoJsUy0ZMFOVIVrR1xd0+WO6eS/K33BE3QJAoGACdhQc4z9aaDgRJPNcuME\npnuwY2x+8awdp+L24kkhFwsC3g3boPbmdkn7yOvUMeLhBaqD1cjRh6TydjSGoZsz\nYpMneVxuN5Uz3wy6fCtcGIKqq0LQqp+P6XBTR4Lmm49/7MftV7KxGFtZPqkZvNX+\nT6OqIbyE0PuEaAjPhcRp80Y=\n-----END PRIVATE KEY-----\n",
+      client_email:
+        "firebase-adminsdk-fbsvc@live-cricket-tv-hd-591c1.iam.gserviceaccount.com",
+      client_id: "117682554249501816430",
+      auth_uri: "https://accounts.google.com/o/oauth2/auth",
+      token_uri: "https://oauth2.googleapis.com/token",
+      auth_provider_x509_cert_url:
+        "https://www.googleapis.com/oauth2/v1/certs",
+      client_x509_cert_url:
+        "https://www.googleapis.com/robot/v1/metadata/x509/firebase-adminsdk-fbsvc%40live-cricket-tv-hd-591c1.iam.gserviceaccount.com",
+      universe_domain: "googleapis.com",
+    };
+
+// ── Firebase Client SDK for reading Firestore ────────────────────────────────
 const firebaseConfig = {
   apiKey: "AIzaSyDQdVeHujhwpOA9Pda2GcAv3HBkRDUBGVY",
   authDomain: "live-cricket-tv-hd-591c1.firebaseapp.com",
@@ -14,36 +34,25 @@ const firebaseConfig = {
 };
 
 function getClientApp() {
-  if (getApps().length === 0) {
-    return initializeApp(firebaseConfig);
-  }
-
+  if (getApps().length === 0) return initializeApp(firebaseConfig);
   return getApps()[0];
 }
 
-// ── Get FCM Access Token ─────────────────────────────────────────────────────
+// ── Get OAuth2 token for FCM v1 API ──────────────────────────────────────────
 async function getFCMAccessToken() {
-  const credentials = process.env.FCM_SERVICE_ACCOUNT_JSON
-    ? JSON.parse(process.env.FCM_SERVICE_ACCOUNT_JSON)
-    : serviceAccount;
-
   const auth = new GoogleAuth({
-    credentials,
+    credentials: SERVICE_ACCOUNT,
     scopes: ["https://www.googleapis.com/auth/firebase.messaging"],
   });
-
   const client = await auth.getClient();
   const tokenResponse = await client.getAccessToken();
-
   return tokenResponse.token;
 }
 
-// ── Send FCM Message ─────────────────────────────────────────────────────────
+// ── Send single FCM message via HTTP v1 API ──────────────────────────────────
 async function sendFCMMessage(message) {
   const accessToken = await getFCMAccessToken();
-
-  const projectId =
-    process.env.FIREBASE_PROJECT_ID || serviceAccount.project_id;
+  const projectId = SERVICE_ACCOUNT.project_id;
 
   const response = await fetch(
     `https://fcm.googleapis.com/v1/projects/${projectId}/messages:send`,
@@ -58,202 +67,80 @@ async function sendFCMMessage(message) {
   );
 
   const data = await response.json();
-
   if (!response.ok) {
-    throw new Error(
-      data?.error?.message || `FCM error: ${response.status}`
-    );
+    throw new Error(data?.error?.message || `FCM error ${response.status}`);
   }
-
   return data;
 }
 
-// ── Main Handler ────────────────────────────────────────────────────────────
+// ── Handler ──────────────────────────────────────────────────────────────────
 export default async function handler(req, res) {
-  // ── CORS ──────────────────────────────────────────────────────────────────
-  const allowedOrigin =
-    "https://dev-zone-streaming-panel-zit2.vercel.app";
-
-  res.setHeader("Access-Control-Allow-Origin", allowedOrigin);
+  // CORS must be set first — before any await — so OPTIONS preflight works
   res.setHeader("Access-Control-Allow-Credentials", "true");
-  res.setHeader(
-    "Access-Control-Allow-Methods",
-    "GET,OPTIONS,POST"
-  );
-  res.setHeader(
-    "Access-Control-Allow-Headers",
-    "Content-Type, Accept, Authorization"
-  );
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "GET,OPTIONS,POST");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Accept");
 
-  // Preflight request
-  if (req.method === "OPTIONS") {
-    return res.status(200).end();
-  }
-
-  // Only POST allowed
-  if (req.method !== "POST") {
-    return res.status(405).json({
-      error: "Method not allowed",
-    });
-  }
+  if (req.method === "OPTIONS") return res.status(200).end();
+  if (req.method !== "POST")
+    return res.status(405).json({ error: "Method not allowed" });
 
   try {
-    const {
-      title,
-      body,
-      imageUrl,
-      screen,
-      topic,
-      deviceIds,
-    } = req.body;
+    const { title, body, imageUrl, screen, topic, deviceIds } = req.body;
 
-    if (!title || !body) {
-      return res.status(400).json({
-        error: "title and body are required",
-      });
-    }
+    if (!title || !body)
+      return res.status(400).json({ error: "title and body are required" });
 
-    const notification = {
-      title,
-      body,
-    };
-
+    const notification = { title, body };
     const dataPayload = {};
+    if (imageUrl) dataPayload.imageUrl = imageUrl;
+    if (screen) dataPayload.screen = screen;
 
-    if (imageUrl) {
-      dataPayload.imageUrl = imageUrl;
-    }
-
-    if (screen) {
-      dataPayload.screen = screen;
-    }
+    const buildMessage = (target) => ({
+      ...target,
+      notification,
+      data: dataPayload,
+      android: { notification: { image: imageUrl || undefined } },
+      ...(imageUrl && {
+        apns: { payload: { aps: {} }, fcm_options: { image: imageUrl } },
+      }),
+    });
 
     let results = [];
 
-    // ── Case 1: Send to Topic ───────────────────────────────────────────────
     if (topic) {
-      const result = await sendFCMMessage({
-        topic,
-        notification,
-        data: dataPayload,
-        android: {
-          notification: {
-            image: imageUrl || undefined,
-          },
-        },
-        apns: imageUrl
-          ? {
-              payload: {
-                aps: {},
-              },
-              fcm_options: {
-                image: imageUrl,
-              },
-            }
-          : undefined,
-      });
-
+      // Topic broadcast
+      const result = await sendFCMMessage(buildMessage({ topic }));
       results.push(result);
-    }
-
-    // ── Case 2: Send to Specific Devices ────────────────────────────────────
-    else if (deviceIds && deviceIds.length > 0) {
+    } else {
+      // Resolve tokens from Firestore
       const db = getFirestore(getClientApp());
+      const snapshot = await getDocs(collection(db, "devices"));
 
-      const snapshot = await getDocs(
-        collection(db, "devices")
-      );
+      let tokens = snapshot.docs.map((d) => d.data().token).filter(Boolean);
 
-      const tokens = snapshot.docs
-        .filter((doc) => deviceIds.includes(doc.id))
-        .map((doc) => doc.data().token)
-        .filter(Boolean);
+      // If specific device IDs requested, filter
+      if (deviceIds && deviceIds.length > 0) {
+        const allowedTokens = new Set(
+          snapshot.docs
+            .filter((d) => deviceIds.includes(d.id))
+            .map((d) => d.data().token)
+            .filter(Boolean)
+        );
+        tokens = tokens.filter((t) => allowedTokens.has(t));
+      }
 
       for (const token of tokens) {
         try {
-          const result = await sendFCMMessage({
-            token,
-            notification,
-            data: dataPayload,
-            android: {
-              notification: {
-                image: imageUrl || undefined,
-              },
-            },
-            apns: imageUrl
-              ? {
-                  payload: {
-                    aps: {},
-                  },
-                  fcm_options: {
-                    image: imageUrl,
-                  },
-                }
-              : undefined,
-          });
-
-          results.push(result);
+          const result = await sendFCMMessage(buildMessage({ token }));
+          results.push({ ok: true, token: token.slice(0, 12) + "...", ...result });
         } catch (err) {
-          results.push({
-            token: token.slice(0, 10) + "...",
-            error: err.message,
-          });
+          results.push({ ok: false, token: token.slice(0, 12) + "...", error: err.message });
         }
       }
     }
 
-    // ── Case 3: Send to All Devices ────────────────────────────────────────
-    else {
-      const db = getFirestore(getClientApp());
-
-      const snapshot = await getDocs(
-        collection(db, "devices")
-      );
-
-      const tokens = snapshot.docs
-        .map((doc) => doc.data().token)
-        .filter(Boolean);
-
-      for (const token of tokens) {
-        try {
-          const result = await sendFCMMessage({
-            token,
-            notification,
-            data: dataPayload,
-            android: {
-              notification: {
-                image: imageUrl || undefined,
-              },
-            },
-            apns: imageUrl
-              ? {
-                  payload: {
-                    aps: {},
-                  },
-                  fcm_options: {
-                    image: imageUrl,
-                  },
-                }
-              : undefined,
-          });
-
-          results.push({
-            token: token.slice(0, 10) + "...",
-            ...result,
-          });
-        } catch (err) {
-          results.push({
-            token: token.slice(0, 10) + "...",
-            error: err.message,
-          });
-        }
-      }
-    }
-
-    const successCount = results.filter(
-      (r) => !r.error
-    ).length;
-
+    const successCount = results.filter((r) => r.ok !== false).length;
     return res.status(200).json({
       success: true,
       sent: successCount,
@@ -262,9 +149,6 @@ export default async function handler(req, res) {
     });
   } catch (error) {
     console.error("Send notification error:", error);
-
-    return res.status(500).json({
-      error: error.message,
-    });
+    return res.status(500).json({ error: error.message });
   }
 }
