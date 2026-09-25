@@ -1,10 +1,9 @@
 import { initializeApp, getApps } from "firebase/app";
 import { getFirestore, collection, getDocs } from "firebase/firestore";
-import admin from "firebase-admin";
+import { GoogleAuth } from "google-auth-library";
+import serviceAccount from "./serviceAccount.json" assert { type: "json" };
 
-// Use static import with with { type: "json" } so Vercel bundler includes it
-import serviceAccountData from "./serviceAccount.json" assert { type: "json" };
-
+// ── Firebase Client for reading Firestore devices ───────────────────────────
 const firebaseConfig = {
   apiKey: "AIzaSyDQdVeHujhwpOA9Pda2GcAv3HBkRDUBGVY",
   authDomain: "live-cricket-tv-hd-591c1.firebaseapp.com",
@@ -14,34 +13,52 @@ const firebaseConfig = {
   appId: "1:591190434639:web:ba8dcb27e0279e1a599b3a",
 };
 
-function getFirebaseClientApp() {
+function getClientApp() {
   if (getApps().length === 0) return initializeApp(firebaseConfig);
   return getApps()[0];
 }
 
-function initAdmin() {
-  if (admin.apps.length > 0) return admin.app();
-  
-  let serviceAccount = serviceAccountData;
-  if (process.env.FCM_SERVICE_ACCOUNT_JSON) {
-    try {
-      serviceAccount = JSON.parse(process.env.FCM_SERVICE_ACCOUNT_JSON);
-    } catch (e) {
-      console.error("Invalid FCM_SERVICE_ACCOUNT_JSON format");
-    }
-  }
+// ── Get FCM v1 access token via Service Account ─────────────────────────────
+async function getFCMAccessToken() {
+  const credentials = process.env.FCM_SERVICE_ACCOUNT_JSON
+    ? JSON.parse(process.env.FCM_SERVICE_ACCOUNT_JSON)
+    : serviceAccount;
 
-  if (!serviceAccount) {
-    throw new Error("Missing Firebase Service Account Key.");
-  }
-
-  return admin.initializeApp({
-    credential: admin.credential.cert(serviceAccount)
+  const auth = new GoogleAuth({
+    credentials,
+    scopes: ["https://www.googleapis.com/auth/firebase.messaging"],
   });
+  const client = await auth.getClient();
+  const tokenResponse = await client.getAccessToken();
+  return tokenResponse.token;
 }
 
+// ── Send FCM message via HTTP v1 API ─────────────────────────────────────────
+async function sendFCMMessage(message) {
+  const accessToken = await getFCMAccessToken();
+  const projectId = serviceAccount.project_id;
+
+  const response = await fetch(
+    `https://fcm.googleapis.com/v1/projects/${projectId}/messages:send`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: JSON.stringify({ message }),
+    }
+  );
+
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data?.error?.message || `FCM error: ${response.status}`);
+  }
+  return data;
+}
+
+// ── Main handler ──────────────────────────────────────────────────────────────
 export default async function handler(req, res) {
-  // CORS
   res.setHeader("Access-Control-Allow-Credentials", true);
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "GET,OPTIONS,POST");
@@ -51,75 +68,83 @@ export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
 
   try {
-    const adminApp = initAdmin();
-    const messaging = adminApp.messaging();
-
-    const { title, body, imageUrl, screen, sendToAll, topic, deviceIds } = req.body;
+    const { title, body, imageUrl, screen, topic, deviceIds } = req.body;
 
     if (!title || !body) {
       return res.status(400).json({ error: "title and body are required" });
     }
 
-    const dataPayload = {
-      ...(imageUrl && { imageUrl }),
-      ...(screen && { screen }),
-    };
+    const notification = { title, body };
+    const dataPayload = {};
+    if (imageUrl) dataPayload.imageUrl = imageUrl;
+    if (screen) dataPayload.screen = screen;
 
     let results = [];
 
-    // Case 1: Send to a specific topic
+    // Case 1: Send to topic
     if (topic) {
-      const response = await messaging.send({
-        topic: topic,
-        notification: { title, body, imageUrl },
-        data: dataPayload
+      const result = await sendFCMMessage({
+        topic,
+        notification,
+        data: dataPayload,
+        android: { notification: { image: imageUrl || undefined } },
+        apns: imageUrl
+          ? { payload: { aps: {} }, fcm_options: { image: imageUrl } }
+          : undefined,
       });
-      results.push({ messageId: response, topic });
+      results.push(result);
     }
-    // Case 2: Send to specific device IDs
+    // Case 2: Send to specific device IDs from Firestore
     else if (deviceIds && deviceIds.length > 0) {
-      const app = getFirebaseClientApp();
-      const db = getFirestore(app);
+      const db = getFirestore(getClientApp());
       const snapshot = await getDocs(collection(db, "devices"));
-      const devices = snapshot.docs
-        .filter(doc => deviceIds.includes(doc.id))
-        .map(doc => doc.data());
+      const tokens = snapshot.docs
+        .filter((doc) => deviceIds.includes(doc.id))
+        .map((doc) => doc.data().token)
+        .filter(Boolean);
 
-      const tokens = devices.map(d => d.token).filter(Boolean);
-      if (tokens.length > 0) {
-        const response = await messaging.sendEachForMulticast({
-          tokens: tokens,
-          notification: { title, body, imageUrl },
-          data: dataPayload
+      for (const token of tokens) {
+        const result = await sendFCMMessage({
+          token,
+          notification,
+          data: dataPayload,
+          android: { notification: { image: imageUrl || undefined } },
+          apns: imageUrl
+            ? { payload: { aps: {} }, fcm_options: { image: imageUrl } }
+            : undefined,
         });
-        results.push({ sentCount: response.successCount, failureCount: response.failureCount });
+        results.push(result);
       }
     }
-    // Case 3: Send to all devices (default)
+    // Case 3: Send to all devices
     else {
-      const app = getFirebaseClientApp();
-      const db = getFirestore(app);
+      const db = getFirestore(getClientApp());
       const snapshot = await getDocs(collection(db, "devices"));
-      const tokens = snapshot.docs.map(doc => doc.data().token).filter(Boolean);
+      const tokens = snapshot.docs.map((doc) => doc.data().token).filter(Boolean);
 
-      if (tokens.length > 0) {
-        // Send in batches of 500 (FCM limit)
-        const batchSize = 500;
-        for (let i = 0; i < tokens.length; i += batchSize) {
-          const batchTokens = tokens.slice(i, i + batchSize);
-          const response = await messaging.sendEachForMulticast({
-            tokens: batchTokens,
-            notification: { title, body, imageUrl },
-            data: dataPayload
+      for (const token of tokens) {
+        try {
+          const result = await sendFCMMessage({
+            token,
+            notification,
+            data: dataPayload,
+            android: { notification: { image: imageUrl || undefined } },
+            apns: imageUrl
+              ? { payload: { aps: {} }, fcm_options: { image: imageUrl } }
+              : undefined,
           });
-          results.push({ sentCount: response.successCount, failureCount: response.failureCount });
+          results.push({ token: token.slice(0, 10) + "...", ...result });
+        } catch (err) {
+          results.push({ token: token.slice(0, 10) + "...", error: err.message });
         }
       }
     }
 
+    const successCount = results.filter((r) => !r.error).length;
     return res.status(200).json({
       success: true,
-      sent: results.length > 0,
+      sent: successCount,
+      total: results.length,
       results,
     });
   } catch (error) {
