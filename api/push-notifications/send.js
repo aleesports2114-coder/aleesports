@@ -1,6 +1,10 @@
-﻿import { initializeApp, getApps } from "firebase/app";
+import { initializeApp, getApps } from "firebase/app";
 import { getFirestore, collection, getDocs } from "firebase/firestore";
+import admin from "firebase-admin";
+import fs from "fs";
+import path from "path";
 
+// Normal Firebase Client SDK for Firestore reading
 const firebaseConfig = {
   apiKey: "AIzaSyDQdVeHujhwpOA9Pda2GcAv3HBkRDUBGVY",
   authDomain: "live-cricket-tv-hd-591c1.firebaseapp.com",
@@ -10,52 +14,43 @@ const firebaseConfig = {
   appId: "1:591190434639:web:ba8dcb27e0279e1a599b3a",
 };
 
-function getFirebaseApp() {
+function getFirebaseClientApp() {
   if (getApps().length === 0) return initializeApp(firebaseConfig);
   return getApps()[0];
 }
 
-// Sends FCM notification via HTTP v1 API using a server key (legacy)
-async function sendFCMToToken(token, title, body, data = {}) {
-  const serverKey = process.env.FCM_SERVER_KEY;
-  if (!serverKey) throw new Error("FCM_SERVER_KEY environment variable is not set");
+// Initialize Firebase Admin for sending FCM
+function initAdmin() {
+  if (admin.apps.length > 0) return admin.app();
+  
+  let serviceAccount;
+  if (process.env.FCM_SERVICE_ACCOUNT_JSON) {
+    try {
+      serviceAccount = JSON.parse(process.env.FCM_SERVICE_ACCOUNT_JSON);
+    } catch (e) {
+      console.error("Invalid FCM_SERVICE_ACCOUNT_JSON format");
+    }
+  } else {
+    try {
+      const keyPath = path.resolve(process.cwd(), "api", "push-notifications", "serviceAccount.json");
+      if (fs.existsSync(keyPath)) {
+        serviceAccount = JSON.parse(fs.readFileSync(keyPath, "utf8"));
+      } else {
+        const altPath = path.resolve(process.cwd(), "api", "push-notifications", "serviceAccount.json");
+        if (fs.existsSync(altPath)) serviceAccount = JSON.parse(fs.readFileSync(altPath, "utf8"));
+      }
+    } catch (e) {
+      console.error("Could not read local serviceAccount.json:", e.message);
+    }
+  }
 
-  const response = await fetch("https://fcm.googleapis.com/fcm/send", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `key=${serverKey}`,
-    },
-    body: JSON.stringify({
-      to: token,
-      notification: {
-        title,
-        body,
-        image: data.imageUrl || undefined,
-      },
-      data,
-    }),
+  if (!serviceAccount) {
+    throw new Error("Missing Firebase Service Account Key. Please set FCM_SERVICE_ACCOUNT_JSON environment variable.");
+  }
+
+  return admin.initializeApp({
+    credential: admin.credential.cert(serviceAccount)
   });
-  return response.json();
-}
-
-async function sendFCMToTopic(topic, title, body, data = {}) {
-  const serverKey = process.env.FCM_SERVER_KEY;
-  if (!serverKey) throw new Error("FCM_SERVER_KEY environment variable is not set");
-
-  const response = await fetch("https://fcm.googleapis.com/fcm/send", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `key=${serverKey}`,
-    },
-    body: JSON.stringify({
-      to: `/topics/${topic}`,
-      notification: { title, body, image: data.imageUrl || undefined },
-      data,
-    }),
-  });
-  return response.json();
 }
 
 export default async function handler(req, res) {
@@ -69,13 +64,16 @@ export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
 
   try {
+    const adminApp = initAdmin();
+    const messaging = adminApp.messaging();
+
     const { title, body, imageUrl, screen, sendToAll, topic, deviceIds } = req.body;
 
     if (!title || !body) {
       return res.status(400).json({ error: "title and body are required" });
     }
 
-    const notifData = {
+    const dataPayload = {
       ...(imageUrl && { imageUrl }),
       ...(screen && { screen }),
     };
@@ -84,43 +82,57 @@ export default async function handler(req, res) {
 
     // Case 1: Send to a specific topic
     if (topic) {
-      const result = await sendFCMToTopic(topic, title, body, notifData);
-      results.push(result);
+      const response = await messaging.send({
+        topic: topic,
+        notification: { title, body, imageUrl },
+        data: dataPayload
+      });
+      results.push({ messageId: response, topic });
     }
     // Case 2: Send to specific device IDs
     else if (deviceIds && deviceIds.length > 0) {
-      const app = getFirebaseApp();
+      const app = getFirebaseClientApp();
       const db = getFirestore(app);
       const snapshot = await getDocs(collection(db, "devices"));
       const devices = snapshot.docs
         .filter(doc => deviceIds.includes(doc.id))
         .map(doc => doc.data());
 
-      for (const device of devices) {
-        if (device.token) {
-          const result = await sendFCMToToken(device.token, title, body, notifData);
-          results.push(result);
-        }
+      const tokens = devices.map(d => d.token).filter(Boolean);
+      if (tokens.length > 0) {
+        const response = await messaging.sendEachForMulticast({
+          tokens: tokens,
+          notification: { title, body, imageUrl },
+          data: dataPayload
+        });
+        results.push({ sentCount: response.successCount, failureCount: response.failureCount });
       }
     }
     // Case 3: Send to all devices (default)
     else {
-      const app = getFirebaseApp();
+      const app = getFirebaseClientApp();
       const db = getFirestore(app);
       const snapshot = await getDocs(collection(db, "devices"));
-      const devices = snapshot.docs.map(doc => doc.data());
+      const tokens = snapshot.docs.map(doc => doc.data().token).filter(Boolean);
 
-      for (const device of devices) {
-        if (device.token) {
-          const result = await sendFCMToToken(device.token, title, body, notifData);
-          results.push(result);
+      if (tokens.length > 0) {
+        // Send in batches of 500 (FCM limit)
+        const batchSize = 500;
+        for (let i = 0; i < tokens.length; i += batchSize) {
+          const batchTokens = tokens.slice(i, i + batchSize);
+          const response = await messaging.sendEachForMulticast({
+            tokens: batchTokens,
+            notification: { title, body, imageUrl },
+            data: dataPayload
+          });
+          results.push({ sentCount: response.successCount, failureCount: response.failureCount });
         }
       }
     }
 
     return res.status(200).json({
       success: true,
-      sent: results.length,
+      sent: results.length > 0,
       results,
     });
   } catch (error) {
