@@ -1,10 +1,10 @@
 import { initializeApp, getApps } from "firebase/app";
 import { getFirestore, collection, getDocs } from "firebase/firestore";
 import admin from "firebase-admin";
-import fs from "fs";
-import path from "path";
 
-// Normal Firebase Client SDK for Firestore reading
+// Use static import with with { type: "json" } so Vercel bundler includes it
+import serviceAccountData from "./serviceAccount.json" assert { type: "json" };
+
 const firebaseConfig = {
   apiKey: "AIzaSyDQdVeHujhwpOA9Pda2GcAv3HBkRDUBGVY",
   authDomain: "live-cricket-tv-hd-591c1.firebaseapp.com",
@@ -19,33 +19,20 @@ function getFirebaseClientApp() {
   return getApps()[0];
 }
 
-// Initialize Firebase Admin for sending FCM
 function initAdmin() {
   if (admin.apps.length > 0) return admin.app();
   
-  let serviceAccount;
+  let serviceAccount = serviceAccountData;
   if (process.env.FCM_SERVICE_ACCOUNT_JSON) {
     try {
       serviceAccount = JSON.parse(process.env.FCM_SERVICE_ACCOUNT_JSON);
     } catch (e) {
       console.error("Invalid FCM_SERVICE_ACCOUNT_JSON format");
     }
-  } else {
-    try {
-      const keyPath = path.resolve(process.cwd(), "api", "push-notifications", "serviceAccount.json");
-      if (fs.existsSync(keyPath)) {
-        serviceAccount = JSON.parse(fs.readFileSync(keyPath, "utf8"));
-      } else {
-        const altPath = path.resolve(process.cwd(), "api", "push-notifications", "serviceAccount.json");
-        if (fs.existsSync(altPath)) serviceAccount = JSON.parse(fs.readFileSync(altPath, "utf8"));
-      }
-    } catch (e) {
-      console.error("Could not read local serviceAccount.json:", e.message);
-    }
   }
 
   if (!serviceAccount) {
-    throw new Error("Missing Firebase Service Account Key. Please set FCM_SERVICE_ACCOUNT_JSON environment variable.");
+    throw new Error("Missing Firebase Service Account Key.");
   }
 
   return admin.initializeApp({
