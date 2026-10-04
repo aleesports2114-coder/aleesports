@@ -15,30 +15,64 @@ function getFirebaseApp() {
   return getApps()[0];
 }
 
-/**
- * Transformation Function: Flat Firestore Data -> Nested API Response
- * 
- * Rules:
- * 1. SubCategory -> Category via subCategory.categories (matching category.name).
- * 2. Video -> SubCategory via video.subCategoryId === subCategory.id.
- * 3. Empty videoUrls -> url: null (otherwise first element).
- * 4. Empty subcategories or videos -> [] empty array.
- * 5. Timestamps and status are excluded from output.
- */
+// ── Flat Arrays ────────────────────────────────────────────────────────────────
+
+function buildFlatCategories(categories) {
+  return categories.map((cat) => ({
+    id: cat.id,
+    name: cat.name || "",
+    imageUrl: cat.imageUrl || "",
+    order: cat.order ?? null,
+  }));
+}
+
+function buildFlatSubCategories(subCategories) {
+  return subCategories.map((sub) => ({
+    id: sub.id,
+    name: sub.name || "",
+    imageUrl: sub.imageUrl || "",
+    categories: Array.isArray(sub.categories) ? sub.categories : [],
+    order: sub.order ?? null,
+  }));
+}
+
+function buildFlatVideos(videos) {
+  return videos.map((vid) => {
+    const rawUrls = vid.videoUrls;
+    let streamUrl = null;
+    if (Array.isArray(rawUrls) && rawUrls.length > 0 && rawUrls[0]) {
+      streamUrl = rawUrls[0];
+    } else if (typeof rawUrls === "string" && rawUrls.trim()) {
+      streamUrl = rawUrls.trim();
+    }
+
+    return {
+      id: vid.id,
+      label: vid.label || "",
+      thumbnail: vid.imageUrl || "",
+      url: streamUrl,
+      videoUrls: Array.isArray(rawUrls) ? rawUrls.filter(Boolean) : [],
+      subCategoryId: vid.subCategoryId || null,
+      description: vid.description ?? "",
+      highlights: Boolean(vid.highlights),
+      order: vid.order ?? null,
+    };
+  });
+}
+
+// ── Nested Format ──────────────────────────────────────────────────────────────
+
 export function transformToNestedContent({ categories = [], subCategories = [], videos = [] }) {
   const nestedCategories = categories.map((cat) => {
-    // 1. Link SubCategory to Category using "categories" array (matching category.name)
     const linkedSubCategories = subCategories.filter((sub) => {
       const catsArray = Array.isArray(sub.categories) ? sub.categories : [];
       return catsArray.includes(cat.name);
     });
 
     const subcategoriesNested = linkedSubCategories.map((sub) => {
-      // 2. Link Video to SubCategory using video.subCategoryId === sub.id
       const linkedVideos = videos
         .filter((vid) => vid.subCategoryId === sub.id)
         .map((vid) => {
-          // Extract first URL if present, otherwise null
           const rawUrls = vid.videoUrls;
           let streamUrl = null;
           if (Array.isArray(rawUrls) && rawUrls.length > 0 && rawUrls[0]) {
@@ -54,6 +88,7 @@ export function transformToNestedContent({ categories = [], subCategories = [], 
             label: vid.label || "",
             thumbnail: vid.imageUrl || "",
             url: streamUrl,
+            videoUrls: Array.isArray(rawUrls) ? rawUrls.filter(Boolean) : [],
             description: vid.description ?? "",
             highlights: Boolean(vid.highlights),
           };
@@ -74,11 +109,10 @@ export function transformToNestedContent({ categories = [], subCategories = [], 
     };
   });
 
-  return {
-    app_name: "Task Pilot",
-    videos: nestedCategories,
-  };
+  return nestedCategories;
 }
+
+// ── Handler ────────────────────────────────────────────────────────────────────
 
 export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Credentials", true);
@@ -93,26 +127,40 @@ export default async function handler(req, res) {
     const app = getFirebaseApp();
     const db  = getFirestore(app);
 
-    // Fetch collections from Firestore
+    // Fetch all three collections in parallel
     const [catSnap, subSnap, vidSnap] = await Promise.all([
       getDocs(collection(db, "categories")),
       getDocs(collection(db, "subCategories")),
       getDocs(collection(db, "videos")),
     ]);
 
-    // Flat data arrays
-    const categories = catSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+    // Raw flat arrays
+    const categories    = catSnap.docs.map(d => ({ id: d.id, ...d.data() }));
     const subCategories = subSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-    const videos = vidSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+    const videos        = vidSnap.docs.map(d => ({ id: d.id, ...d.data() }));
 
-    // Transform flat data to nested format
-    const nestedData = transformToNestedContent({
-      categories,
-      subCategories,
-      videos,
-    });
+    // Build response
+    const response = {
+      app_name: "Task Pilot",
 
-    return res.status(200).json(nestedData);
+      // ── Flat Arrays ──────────────────────────────────────────────────────
+      categories:    buildFlatCategories(categories),
+      subCategories: buildFlatSubCategories(subCategories),
+      videos:        buildFlatVideos(videos),
+
+      // ── Nested / Grouped Format ──────────────────────────────────────────
+      nested: transformToNestedContent({ categories, subCategories, videos }),
+
+      // ── Meta ─────────────────────────────────────────────────────────────
+      meta: {
+        totalCategories:    categories.length,
+        totalSubCategories: subCategories.length,
+        totalVideos:        videos.length,
+        generatedAt:        new Date().toISOString(),
+      },
+    };
+
+    return res.status(200).json(response);
 
   } catch (error) {
     console.error("Content API error:", error);
