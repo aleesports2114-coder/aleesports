@@ -45,11 +45,17 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: "Missing token or deviceId" });
     }
 
-    if (platform === "web") {
-      return res.status(200).json({ success: true, message: "Web platform ignored" });
+    // ── Sirf mobile platforms allow hain (android / ios) ──────────────────
+    const mobilePlatforms = ["android", "ios"];
+    if (!mobilePlatforms.includes((platform || "").toLowerCase())) {
+      return res.status(200).json({
+        success: true,
+        message: `Platform '${platform}' skipped — only mobile devices are registered.`,
+      });
     }
 
     const deviceRef = doc(db, "devices", deviceId);
+
     await setDoc(deviceRef, {
       token,
       deviceId,

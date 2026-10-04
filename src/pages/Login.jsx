@@ -1,3 +1,5 @@
+// john@example.com
+// password123
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
@@ -41,7 +43,7 @@ export default function Login() {
                   type="email" 
                   className="input" 
                   style={{ padding: '14px 16px 14px 48px', fontSize: '15px' }}
-                  placeholder="" 
+                  placeholder="Email" 
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required 
@@ -63,7 +65,7 @@ export default function Login() {
                   type="password" 
                   className="input" 
                   style={{ padding: '14px 16px 14px 48px', fontSize: '15px' }}
-                  placeholder="" 
+                  placeholder="Password" 
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required 
