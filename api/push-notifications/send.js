@@ -86,7 +86,7 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: "Method not allowed" });
 
   try {
-    const { title, body, imageUrl, screen, topic, deviceIds } = req.body;
+    const { title, body, imageUrl, screen, topic, deviceIds, sendToAll } = req.body;
 
     if (!title || !body)
       return res.status(400).json({ error: "title and body are required" });
@@ -100,7 +100,11 @@ export default async function handler(req, res) {
       ...target,
       notification,
       data: dataPayload,
-      android: { notification: { image: imageUrl || undefined } },
+      android: {
+        notification: {
+          ...(imageUrl && { image: imageUrl }),
+        },
+      },
       ...(imageUrl && {
         apns: { payload: { aps: {} }, fcm_options: { image: imageUrl } },
       }),
@@ -108,42 +112,65 @@ export default async function handler(req, res) {
 
     let results = [];
 
-    if (topic) {
-      // Topic broadcast
-      const result = await sendFCMMessage(buildMessage({ topic }));
-      results.push(result);
+    // ── 1. Topic broadcast ───────────────────────────────────────────────────
+    if (topic && topic.trim()) {
+      const result = await sendFCMMessage(buildMessage({ topic: topic.trim() }));
+      results.push({ ok: true, topic: topic.trim(), ...result });
+
+    // ── 2. All devices OR specific device IDs ────────────────────────────────
     } else {
       // Resolve tokens from Firestore
       const db = getFirestore(getClientApp());
       const snapshot = await getDocs(collection(db, "devices"));
 
-      let tokens = snapshot.docs.map((d) => d.data().token).filter(Boolean);
-
-      // If specific device IDs requested, filter
-      if (deviceIds && deviceIds.length > 0) {
-        const allowedTokens = new Set(
-          snapshot.docs
-            .filter((d) => deviceIds.includes(d.id))
-            .map((d) => d.data().token)
-            .filter(Boolean)
-        );
-        tokens = tokens.filter((t) => allowedTokens.has(t));
+      if (snapshot.empty) {
+        return res.status(200).json({
+          success: true,
+          sent: 0,
+          total: 0,
+          message: "No registered devices found in Firestore.",
+          results: [],
+        });
       }
 
+      // All tokens (android + ios) — web FCM tokens bhi include karo
+      let docList = snapshot.docs.filter((d) => d.data().token);
+
+      // Agar specific device IDs hain toh filter karo
+      if (!sendToAll && deviceIds && deviceIds.length > 0) {
+        docList = docList.filter((d) => deviceIds.includes(d.id));
+      }
+
+      const tokens = docList.map((d) => d.data().token).filter(Boolean);
+
+      if (tokens.length === 0) {
+        return res.status(200).json({
+          success: true,
+          sent: 0,
+          total: 0,
+          message: "No valid FCM tokens found for selected devices.",
+          results: [],
+        });
+      }
+
+      // Send to each token individually
       for (const token of tokens) {
         try {
           const result = await sendFCMMessage(buildMessage({ token }));
-          results.push({ ok: true, token: token.slice(0, 12) + "...", ...result });
+          results.push({ ok: true, token: token.slice(0, 20) + "...", ...result });
         } catch (err) {
-          results.push({ ok: false, token: token.slice(0, 12) + "...", error: err.message });
+          results.push({ ok: false, token: token.slice(0, 20) + "...", error: err.message });
         }
       }
     }
 
     const successCount = results.filter((r) => r.ok !== false).length;
+    const failCount = results.filter((r) => r.ok === false).length;
+
     return res.status(200).json({
       success: true,
       sent: successCount,
+      failed: failCount,
       total: results.length,
       results,
     });

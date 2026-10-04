@@ -1,4 +1,4 @@
-﻿import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback } from "react";
 import {
   collection,
   getDocs,
@@ -10,7 +10,7 @@ import {
 import { db } from "../../firebase";
 
 // ── API Base ────────────────────────────────────────────────────────────────
-const API_BASE = "https://dev-zone-streaming-panel.vercel.app/api";
+const API_BASE = "https://dev-zone-streaming-panel.vercel.app";
 
 // ── API & Firebase helpers ─────────────────────────────────────────────────
 
@@ -248,20 +248,37 @@ export default function Notifications() {
       }
 
       if (sendTo === "topic") {
+        if (!topic.trim()) {
+          setSendStatus({ type: "error", msg: "Please enter a topic name." });
+          setSending(false);
+          return;
+        }
         payload.topic = topic.trim();
       }
 
       if (sendTo === "specific") {
+        if (selectedDevices.length === 0) {
+          setSendStatus({ type: "error", msg: "Please select at least one device." });
+          setSending(false);
+          return;
+        }
         payload.deviceIds = selectedDevices;
       }
 
       const result = await sendNotification(payload);
 
+      const sentCount = result.sent ?? 0;
+      const failedCount = result.failed ?? 0;
+      const totalCount = result.total ?? sentCount;
+
+      let msg = `Notification sent! ✅ ${sentCount} delivered`;
+      if (totalCount > 0) msg += ` / ${totalCount} total`;
+      if (failedCount > 0) msg += ` (${failedCount} failed)`;
+      if (result.message) msg = result.message; // e.g. "No valid FCM tokens found"
+
       setSendStatus({
-        type: "success",
-        msg: `Notification sent successfully! Sent: ${
-          result.sent ?? 0
-        }`,
+        type: sentCount > 0 || result.success ? "success" : "error",
+        msg,
       });
 
       setTitle("");
@@ -273,9 +290,7 @@ export default function Notifications() {
     } catch (err) {
       setSendStatus({
         type: "error",
-        msg:
-          err.message ||
-          "Failed to send notification.",
+        msg: err.message || "Failed to send notification.",
       });
     } finally {
       setSending(false);
