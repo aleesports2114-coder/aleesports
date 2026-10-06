@@ -770,10 +770,9 @@ td { padding: 14px 16px; font-size: 14px; vertical-align: middle; }
   backdrop-filter: blur(6px);
   z-index: 1000;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: center;
   padding: var(--space-lg);
-  overflow-y: auto;
   animation: backdropFade 0.18s ease;
 }
 @keyframes backdropFade {
@@ -787,7 +786,8 @@ td { padding: 14px 16px; font-size: 14px; vertical-align: middle; }
   border-radius: 18px;
   width: 100%;
   max-width: 520px;
-  margin: auto;
+  max-height: 90vh;
+  overflow-y: auto;
   box-shadow: 0 30px 70px rgba(0,0,0,0.7), 0 0 0 1px rgba(99,102,241,0.1);
   animation: modalSlide 0.2s ease;
 }
@@ -1104,8 +1104,8 @@ td { padding: 14px 16px; font-size: 14px; vertical-align: middle; }
   .card { padding: 16px; border-radius: 12px; }
   .btn { padding: 8px 14px; font-size: 13px; }
   .btn-sm { padding: 5px 10px; font-size: 12px; }
-  .modal-backdrop { padding: 12px; align-items: flex-start; }
-  .modal-box { max-width: 100%; border-radius: 18px 18px 12px 12px; margin: auto; }
+  .modal-backdrop { padding: 12px; align-items: flex-end; }
+  .modal-box { max-width: 100%; border-radius: 18px 18px 12px 12px; max-height: 92vh; }
   .modal-header { padding: 16px 20px 14px; }
   .modal-body   { padding: 14px 20px; }
   .modal-footer { flex-wrap: wrap; }
@@ -1139,6 +1139,6 @@ td { padding: 14px 16px; font-size: 14px; vertical-align: middle; }
   .stat-cards   { margin-bottom: 16px; }
   .page-header  { margin-bottom: 16px; }
   .auth-left    { padding: var(--space-lg) var(--space-xl); }
-  .modal-backdrop { padding: 8px; align-items: flex-start; }
-  .modal-box { margin: auto; }
+  .modal-backdrop { align-items: center; padding: 8px; }
+  .modal-box { max-height: 95vh; }
 }
