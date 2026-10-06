@@ -25,15 +25,17 @@ const Toggle = ({ value, onChange }) => (
     onClick={() => onChange(!value)}
     style={{
       width: '44px', height: '24px', borderRadius: '9999px', padding: '2px',
-      background: value ? 'var(--color-primary)' : 'var(--color-surface-3)',
+      background: value ? '#6366F1' : 'rgba(255,255,255,0.08)',
       transition: 'background 0.2s', display: 'flex', alignItems: 'center',
-      border: 'none', cursor: 'pointer',
+      border: `1px solid ${value ? 'rgba(99,102,241,0.5)' : 'rgba(255,255,255,0.1)'}`,
+      cursor: 'pointer', flexShrink: 0,
     }}
   >
     <span style={{
-      width: '20px', height: '20px', borderRadius: '50%', background: '#fff',
+      width: '18px', height: '18px', borderRadius: '50%', background: '#fff',
       transform: value ? 'translateX(20px)' : 'translateX(0)',
       transition: 'transform 0.2s', display: 'block',
+      boxShadow: '0 1px 3px rgba(0,0,0,0.4)',
     }} />
   </button>
 );
@@ -440,7 +442,7 @@ export default function Videos() {
   );
 
   return (
-    <div className="page-wrapper">
+    <div className="page-wrapper animate-fade-in">
       {/* Header */}
       <div className="page-header">
         <div>
@@ -448,25 +450,25 @@ export default function Videos() {
           <p>Manage video records and sub-category links.</p>
         </div>
         <button className="btn btn-primary" onClick={() => { setForm(EMPTY_FORM); setCreateOpen(true); }}>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
             <line x1="12" y1="5" x2="12" y2="19"/>
             <line x1="5" y1="12" x2="19" y2="12"/>
           </svg>
-          Create Video
+          New Video
         </button>
       </div>
 
       {/* Filter bar */}
-      <div className="card filter-bar" style={{ padding: '16px 20px', marginBottom: 'var(--space-lg)', display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap' }}>
-        <div className="input-with-icon" style={{ flex: 1, minWidth: '200px' }}>
-          <svg className="input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <div className="filter-bar">
+        <div className="input-with-icon" style={{ flex: 1, minWidth: 200 }}>
+          <svg className="input-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <circle cx="11" cy="11" r="8"/>
             <line x1="21" y1="21" x2="16.65" y2="16.65"/>
           </svg>
           <input
             type="text"
             className="input"
-            placeholder="Search videos..."
+            placeholder="Search videos…"
             value={search}
             onChange={e => setSearch(e.target.value)}
           />
@@ -475,7 +477,7 @@ export default function Videos() {
         {/* Sub-category filter from real data */}
         <select
           className="input"
-          style={{ width: '210px' }}
+          style={{ width: 210 }}
           value={filterSubCat}
           onChange={e => setFilterSubCat(e.target.value)}
         >
@@ -485,160 +487,120 @@ export default function Videos() {
           ))}
         </select>
 
-        <button className="btn btn-outline" onClick={() => { setSearch(''); setFilterSubCat(''); }}>
-          {search || filterSubCat ? 'Clear' : 'Filter'}
-        </button>
+        {(search || filterSubCat) && (
+          <button className="btn btn-ghost btn-sm" onClick={() => { setSearch(''); setFilterSubCat(''); }}>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+              <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+            Clear
+          </button>
+        )}
+        <div style={{ marginLeft: 'auto', fontSize: 13, color: 'var(--color-text-muted)' }}>
+          {!loading && <span>{filtered.length} result{filtered.length !== 1 ? 's' : ''}</span>}
+        </div>
       </div>
 
       {/* Table */}
       <div className="table-wrap">
         <div className="table-scroll">
           {loading ? (
-            <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--color-text-muted)' }}>
-              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
-                style={{ animation: 'spin 1s linear infinite' }}>
+            <div style={{ textAlign: 'center', padding: '56px 0', color: 'var(--color-text-muted)' }}>
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+                className="spin" style={{ margin: '0 auto', display: 'block' }}>
                 <path d="M21 12a9 9 0 1 1-6.219-8.56"/>
               </svg>
-              <p style={{ marginTop: 12 }}>Loading videos…</p>
+              <p style={{ marginTop: 10, fontSize: 13 }}>Loading videos…</p>
             </div>
           ) : filtered.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--color-text-muted)' }}>
-              <p>{search || filterSubCat ? 'No videos match your filter.' : 'No videos yet. Click "Create Video" to add one.'}</p>
+            <div style={{ textAlign: 'center', padding: '56px 0', color: 'var(--color-text-muted)' }}>
+              <div style={{ width: 52, height: 52, borderRadius: '50%', background: 'rgba(34,197,94,0.08)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 14px' }}>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#22C55E" strokeWidth="1.8" strokeLinecap="round">
+                  <rect x="2" y="4" width="14" height="16" rx="2" /><path d="M16 9l5.5-3.5v13L16 15" />
+                </svg>
+              </div>
+              <p style={{ fontSize: 14, fontWeight: 600, color: 'var(--color-text-secondary)', marginBottom: 4 }}>
+                {search || filterSubCat ? 'No results found' : 'No videos yet'}
+              </p>
+              <p style={{ fontSize: 13 }}>
+                {search || filterSubCat ? 'No videos match your filter.' : 'Click "New Video" to add your first video.'}
+              </p>
             </div>
           ) : (
             <table>
               <thead>
                 <tr>
-                  <th>#</th>
+                  <th style={{ width: 44 }}>#</th>
                   <th>Label</th>
                   <th>Sub Category</th>
                   <th>Highlights</th>
                   <th>Status</th>
                   <th>Created</th>
-                  <th>Action</th>
+                  <th style={{ textAlign: 'right' }}>Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {filtered.map((item, idx) => {
                   const linkedSub = subCats.find(s => s.id === item.subCategoryId);
                   return (
-                    <tr key={item.id}>
-                      <td style={{ color: 'var(--color-text-muted)', fontSize: '13px' }}>{idx + 1}</td>
-
-                      {/* Label + thumbnail */}
-                      <td>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                          {item.imageUrl ? (
-                            <img
-                              src={item.imageUrl}
-                              alt={item.label}
-                              style={{ width: 44, height: 30, borderRadius: 6, objectFit: 'cover', flexShrink: 0 }}
-                              onError={e => { e.target.style.display = 'none'; }}
-                            />
+                  <tr key={item.id}>
+                    <td style={{ color: 'var(--color-text-muted)', fontSize: 12 }}>{idx + 1}</td>
+                    <td>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                        {item.imageUrl ? (
+                          <img src={item.imageUrl} alt={item.label} style={{ width: 46, height: 32, borderRadius: 6, objectFit: 'cover', flexShrink: 0 }} onError={e => { e.target.style.display = 'none'; }} />
+                        ) : (
+                          <div style={{ width: 46, height: 32, borderRadius: 6, flexShrink: 0, background: 'linear-gradient(135deg, rgba(34,197,94,0.2) 0%, rgba(22,163,74,0.15) 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid rgba(34,197,94,0.2)' }}>
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4ADE80" strokeWidth="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                          </div>
+                        )}
+                        <div>
+                          <div style={{ fontWeight: 600, fontSize: 13.5, color: 'var(--color-text-primary)' }}>{item.label}</div>
+                          {item.videoUrls?.length > 0 && (
+                            <div style={{ fontSize: 11, color: 'var(--color-text-muted)' }}>{item.videoUrls.length} URL{item.videoUrls.length > 1 ? 's' : ''}</div>
+                          )}
+                        </div>
+                      </div>
+                    </td>
+                    <td>
+                      {linkedSub ? (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          {linkedSub.imageUrl ? (
+                            <img src={linkedSub.imageUrl} alt={linkedSub.name} style={{ width: 24, height: 24, borderRadius: 6, objectFit: 'cover' }} />
                           ) : (
-                            <div style={{
-                              width: 44, height: 30, borderRadius: 6, flexShrink: 0,
-                              background: 'linear-gradient(135deg,#6366f1,#8b5cf6)',
-                              display: 'flex', alignItems: 'center', justifyContent: 'center',
-                            }}>
-                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2">
-                                <polygon points="5 3 19 12 5 21 5 3"/>
-                              </svg>
-                            </div>
+                            <div style={{ width: 24, height: 24, borderRadius: 6, background: 'var(--color-primary)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 700 }}>{linkedSub.name.charAt(0).toUpperCase()}</div>
                           )}
                           <div>
-                            <div style={{ fontWeight: 600, fontSize: '14px' }}>{item.label}</div>
-                            {item.videoUrls?.length > 0 && (
-                              <div style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>
-                                {item.videoUrls.length} URL{item.videoUrls.length > 1 ? 's' : ''}
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      </td>
-
-                      {/* Linked Sub-Category */}
-                      <td>
-                        {linkedSub ? (
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
-                            {linkedSub.imageUrl ? (
-                              <img src={linkedSub.imageUrl} alt={linkedSub.name}
-                                style={{ width: 24, height: 24, borderRadius: 6, objectFit: 'cover' }} />
-                            ) : (
-                              <div style={{
-                                width: 24, height: 24, borderRadius: 6,
-                                background: 'var(--color-primary)', color: '#fff',
-                                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                fontSize: 10, fontWeight: 700,
-                              }}>
-                                {linkedSub.name.charAt(0).toUpperCase()}
-                              </div>
-                            )}
-                            <div>
-                              <div style={{ fontWeight: 600, fontSize: '13px' }}>{linkedSub.name}</div>
-                              <div style={{ display: 'flex', gap: 3, flexWrap: 'wrap', marginTop: 2 }}>
-                                {(Array.isArray(linkedSub.categories) ? linkedSub.categories : [linkedSub.categories])
-                                  .filter(Boolean).map(cat => (
-                                    <span key={cat} style={{
-                                      background: 'rgba(99,102,241,.14)', color: 'var(--color-primary)',
-                                      borderRadius: 20, padding: '1px 7px', fontSize: 10, fontWeight: 600,
-                                    }}>{cat}</span>
-                                  ))}
-                              </div>
+                            <div style={{ fontWeight: 600, fontSize: 13, color: 'var(--color-text-primary)' }}>{linkedSub.name}</div>
+                            <div style={{ display: 'flex', gap: 3, flexWrap: 'wrap', marginTop: 1 }}>
+                              {(Array.isArray(linkedSub.categories) ? linkedSub.categories : [linkedSub.categories]).filter(Boolean).map(cat => (
+                                <span key={cat} className="badge badge-primary" style={{ fontSize: 9, padding: '1px 6px' }}>{cat}</span>
+                              ))}
                             </div>
                           </div>
-                        ) : (
-                          <span style={{ color: 'var(--color-text-muted)', fontSize: '13px' }}>—</span>
-                        )}
-                      </td>
-
-                      {/* Highlights badge */}
-                      <td>
-                        <span className={`badge ${item.highlights ? 'badge-success' : 'badge-warning'}`}>
-                          {item.highlights ? 'Yes' : 'No'}
-                        </span>
-                      </td>
-
-                      {/* Status badge */}
-                      <td>
-                        <span className={`badge ${item.status === 'Active' ? 'badge-success' : 'badge-warning'}`}>
-                          {item.status || 'Inactive'}
-                        </span>
-                      </td>
-
-                      <td style={{ color: 'var(--color-text-muted)', whiteSpace: 'nowrap', fontSize: '13px' }}>
-                        {fmtDate(item.createdAt)}
-                      </td>
-
-                      <td>
-                        <div style={{ display: 'flex', gap: '8px' }}>
-                          <button
-                            className="btn btn-outline"
-                            style={{ padding: '6px 10px' }}
-                            onClick={() => openEdit(item)}
-                            title="Edit"
-                          >
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
-                              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
-                            </svg>
-                          </button>
-                          <button
-                            className="btn"
-                            style={{ padding: '6px 10px', background: 'rgba(239,68,68,.12)', color: '#ef4444', border: '1px solid rgba(239,68,68,.25)' }}
-                            onClick={() => { setDeleteItem(item); setDeleteOpen(true); }}
-                            title="Delete"
-                          >
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                              <polyline points="3 6 5 6 21 6"/>
-                              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
-                              <path d="M10 11v6M14 11v6"/>
-                              <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
-                            </svg>
-                          </button>
                         </div>
-                      </td>
-                    </tr>
+                      ) : (
+                        <span style={{ color: 'var(--color-text-muted)', fontSize: 13 }}>—</span>
+                      )}
+                    </td>
+
+                    <td>
+                      <span className={`badge ${item.highlights ? 'badge-success' : 'badge-warning'}`}>{item.highlights ? 'Yes' : 'No'}</span>
+                    </td>
+                    <td>
+                      <span className={`badge ${item.status === 'Active' ? 'badge-success' : 'badge-warning'}`}>{item.status || 'Inactive'}</span>
+                    </td>
+                    <td style={{ color: 'var(--color-text-muted)', whiteSpace: 'nowrap', fontSize: 13 }}>{fmtDate(item.createdAt)}</td>
+                    <td>
+                      <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
+                        <button className="btn btn-outline btn-sm" style={{ padding: '5px 10px' }} onClick={() => openEdit(item)} title="Edit">
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                        </button>
+                        <button className="btn btn-sm" style={{ padding: '5px 10px', background: 'rgba(239,68,68,0.1)', color: '#f87171', border: '1px solid rgba(239,68,68,0.2)' }} onClick={() => { setDeleteItem(item); setDeleteOpen(true); }} title="Delete">
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
                   );
                 })}
               </tbody>

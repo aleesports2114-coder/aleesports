@@ -1,245 +1,137 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { collection, getCountFromServer } from 'firebase/firestore';
+import { useNavigate } from 'react-router-dom';
 import { db } from '../../firebase';
 
-const API_URL = 'https://dev-zone-streaming-panel.vercel.app/nested-content';
-
-// ── Icons ──────────────────────────────────────────────────────────────────────
-const ChevronIcon = ({ open }) => (
-  <svg
-    width="16" height="16" viewBox="0 0 24 24" fill="none"
-    stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"
-    style={{ transition: 'transform 0.25s', transform: open ? 'rotate(90deg)' : 'rotate(0deg)', flexShrink: 0 }}
-  >
-    <polyline points="9 18 15 12 9 6" />
-  </svg>
-);
-
-const VideoIcon = () => (
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <polygon points="5 3 19 12 5 21 5 3" />
-  </svg>
-);
-
-const FolderIcon = ({ color = 'var(--color-primary)' }) => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
-  </svg>
-);
-
-const Badge = ({ count, color = 'var(--color-primary)', bg = 'var(--color-primary-glow)' }) => (
-  <span style={{
-    fontSize: '11px', fontWeight: 700, padding: '2px 8px',
-    borderRadius: 'var(--radius-full)', background: bg, color,
-    marginLeft: 8, flexShrink: 0
+// ── Skeleton ─────────────────────────────────────────────────────────────────
+const StatSkeleton = () => (
+  <div style={{
+    background: 'var(--color-surface)', border: '1px solid var(--color-border)',
+    borderRadius: 16, padding: 24, display: 'flex', alignItems: 'center', justifyContent: 'space-between',
   }}>
-    {count}
-  </span>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <div className="skeleton" style={{ width: 80, height: 10 }} />
+      <div className="skeleton" style={{ width: 52, height: 34 }} />
+      <div className="skeleton" style={{ width: 110, height: 9 }} />
+    </div>
+    <div className="skeleton" style={{ width: 52, height: 52, borderRadius: 14 }} />
+  </div>
 );
 
-
-// ── Video Row ──────────────────────────────────────────────────────────────────
-function VideoRow({ video }) {
+// ── Stat Card ─────────────────────────────────────────────────────────────────
+function StatCard({ label, count, sub, icon, gradient, glowColor, onClick }) {
+  const [hovered, setHovered] = useState(false);
   return (
-    <div style={{
-      display: 'flex', alignItems: 'center', gap: 12,
-      padding: '10px 14px', borderRadius: 'var(--radius-md)',
-      background: 'var(--color-surface-2)',
-      border: '1px solid var(--color-border-light)',
-      marginBottom: 6, transition: 'background var(--transition)',
-    }}
-      onMouseEnter={e => e.currentTarget.style.background = 'var(--color-surface-3)'}
-      onMouseLeave={e => e.currentTarget.style.background = 'var(--color-surface-2)'}
+    <div
+      className="stat-card"
+      style={{ cursor: onClick ? 'pointer' : 'default',
+        transform: hovered ? 'translateY(-3px)' : 'translateY(0)',
+        borderColor: hovered ? `${glowColor}35` : 'var(--color-border)',
+        boxShadow: hovered ? `0 12px 32px rgba(0,0,0,0.4), 0 0 0 1px ${glowColor}20` : 'var(--shadow-sm)',
+        transition: 'all 0.2s ease',
+      }}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onClick={onClick}
     >
-      {/* Thumbnail */}
-      {video.thumbnail ? (
-        <img src={video.thumbnail} alt="" style={{
-          width: 48, height: 32, objectFit: 'cover',
-          borderRadius: 'var(--radius-sm)', flexShrink: 0, background: '#000'
-        }} onError={e => { e.target.style.display = 'none'; }} />
-      ) : (
-        <div style={{
-          width: 48, height: 32, borderRadius: 'var(--radius-sm)',
-          background: 'rgba(59,130,246,0.1)', display: 'flex',
-          alignItems: 'center', justifyContent: 'center', flexShrink: 0,
-          color: 'var(--color-primary)'
+      <div className="stat-info">
+        <div className="stat-label">{label}</div>
+        <div className="stat-value" style={{
+          background: gradient,
+          WebkitBackgroundClip: 'text',
+          WebkitTextFillColor: 'transparent',
+          backgroundClip: 'text',
+          marginTop: 4,
         }}>
-          <VideoIcon />
+          {count}
         </div>
-      )}
-
-      {/* Label */}
-      <span style={{
-        fontSize: '13px', color: 'var(--color-text-primary)',
-        fontWeight: 500, flex: 1, minWidth: 0,
-        whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis'
+        <div className="stat-sub" style={{ marginTop: 4 }}>{sub}</div>
+      </div>
+      <div className="stat-icon-wrap" style={{
+        background: `${glowColor}15`,
+        border: `1px solid ${glowColor}28`,
+        boxShadow: `0 0 18px ${glowColor}18`,
       }}>
-        {video.label || video.id}
-      </span>
-
-      {/* URL badge */}
-      {video.url ? (
-        <span style={{
-          fontSize: '11px', padding: '2px 8px', borderRadius: 'var(--radius-full)',
-          background: 'var(--color-success-bg)', color: 'var(--color-success)',
-          fontWeight: 600, flexShrink: 0
-        }}>● LIVE</span>
-      ) : (
-        <span style={{
-          fontSize: '11px', padding: '2px 8px', borderRadius: 'var(--radius-full)',
-          background: 'var(--color-danger-bg)', color: 'var(--color-danger)',
-          fontWeight: 600, flexShrink: 0
-        }}>No URL</span>
-      )}
-
-      {/* Highlights */}
-      {video.highlights && (
-        <span style={{
-          fontSize: '11px', padding: '2px 8px', borderRadius: 'var(--radius-full)',
-          background: 'var(--color-warning-bg)', color: 'var(--color-warning)',
-          fontWeight: 600, flexShrink: 0
-        }}>★ HL</span>
-      )}
-    </div>
-  );
-}
-
-// ── SubCategory Block ──────────────────────────────────────────────────────────
-function SubCategoryBlock({ sub }) {
-  const [open, setOpen] = useState(false);
-
-  return (
-    <div style={{ marginBottom: 6 }}>
-      {/* SubCat Header */}
-      <div
-        onClick={() => setOpen(o => !o)}
-        style={{
-          display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px',
-          borderRadius: 'var(--radius-md)', cursor: 'pointer',
-          background: open ? 'rgba(124,58,237,0.07)' : 'transparent',
-          border: '1px solid ' + (open ? 'rgba(124,58,237,0.2)' : 'transparent'),
-          transition: 'all var(--transition)',
-          userSelect: 'none',
-        }}
-        onMouseEnter={e => { if (!open) e.currentTarget.style.background = 'var(--color-surface-2)'; }}
-        onMouseLeave={e => { if (!open) e.currentTarget.style.background = 'transparent'; }}
-      >
-        <ChevronIcon open={open} />
-        {sub.subcategory_thumbnail ? (
-          <img src={sub.subcategory_thumbnail} alt="" style={{
-            width: 28, height: 28, objectFit: 'cover',
-            borderRadius: 'var(--radius-sm)', flexShrink: 0
-          }} onError={e => { e.target.style.display = 'none'; }} />
-        ) : (
-          <FolderIcon color="var(--color-purple)" />
-        )}
-        <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--color-text-primary)', flex: 1 }}>
-          {sub.subcategory_name}
-        </span>
-        <Badge
-          count={`${sub.videos?.length ?? 0} videos`}
-          color="var(--color-purple)"
-          bg="rgba(124,58,237,0.1)"
-        />
+        {icon}
       </div>
-
-      {/* Videos */}
-      {open && (
-        <div style={{ paddingLeft: 32, paddingTop: 6 }}>
-          {sub.videos?.length > 0 ? (
-            sub.videos.map(v => <VideoRow key={v.video_id || v.id} video={v} />)
-          ) : (
-            <div style={{ padding: '12px 14px', color: 'var(--color-text-muted)', fontSize: '13px' }}>
-              No videos
-            </div>
-          )}
-        </div>
-      )}
     </div>
   );
 }
 
-// ── Category Block ─────────────────────────────────────────────────────────────
-function CategoryBlock({ cat }) {
-  const [open, setOpen] = useState(false);
-  const totalVideos = cat.subcategories?.reduce((acc, s) => acc + (s.videos?.length ?? 0), 0) ?? 0;
-
+// ── Quick Action Card ─────────────────────────────────────────────────────────
+function QuickAction({ label, desc, icon, gradient, onClick }) {
+  const [hovered, setHovered] = useState(false);
   return (
-    <div style={{
-      border: '1px solid var(--color-border)',
-      borderRadius: 'var(--radius-lg)', marginBottom: 12,
-      background: 'var(--color-surface)', overflow: 'hidden',
-      boxShadow: 'var(--shadow-sm)',
-    }}>
-      {/* Cat Header */}
-      <div
-        onClick={() => setOpen(o => !o)}
-        style={{
-          display: 'flex', alignItems: 'center', gap: 12, padding: '16px 20px',
-          cursor: 'pointer', background: open
-            ? 'linear-gradient(135deg, rgba(59,130,246,0.06) 0%, rgba(124,58,237,0.04) 100%)'
-            : 'var(--color-surface)',
-          transition: 'background var(--transition)', userSelect: 'none',
-          borderBottom: open ? '1px solid var(--color-border)' : 'none',
-        }}
-        onMouseEnter={e => { if (!open) e.currentTarget.style.background = 'var(--color-surface-2)'; }}
-        onMouseLeave={e => { if (!open) e.currentTarget.style.background = 'var(--color-surface)'; }}
-      >
-        <ChevronIcon open={open} />
-        {cat.category_thumbnail ? (
-          <img src={cat.category_thumbnail} alt="" style={{
-            width: 36, height: 36, objectFit: 'cover',
-            borderRadius: 'var(--radius-md)', flexShrink: 0
-          }} onError={e => { e.target.style.display = 'none'; }} />
-        ) : (
-          <div style={{
-            width: 36, height: 36, borderRadius: 'var(--radius-md)',
-            background: 'var(--color-primary-glow)', display: 'flex',
-            alignItems: 'center', justifyContent: 'center',
-          }}>
-            <FolderIcon />
-          </div>
-        )}
-        <div style={{ flex: 1 }}>
-          <div style={{ fontWeight: 700, fontSize: '15px', color: 'var(--color-text-primary)' }}>
-            {cat.category_name}
-          </div>
-          <div style={{ fontSize: '12px', color: 'var(--color-text-muted)', marginTop: 2 }}>
-            ID: {cat.category_id}
-          </div>
-        </div>
-        <Badge count={`${cat.subcategories?.length ?? 0} subs`} />
-        <Badge count={`${totalVideos} videos`} color="var(--color-success)" bg="var(--color-success-bg)" />
+    <button
+      onClick={onClick}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      style={{
+        display: 'flex', alignItems: 'center', gap: 14,
+        padding: '16px 18px',
+        background: hovered ? 'rgba(255,255,255,0.04)' : 'var(--color-surface)',
+        border: `1px solid ${hovered ? 'rgba(99,102,241,0.3)' : 'var(--color-border)'}`,
+        borderRadius: 12,
+        cursor: 'pointer',
+        transition: 'all 0.18s ease',
+        transform: hovered ? 'translateY(-2px)' : 'none',
+        textAlign: 'left', width: '100%',
+        boxShadow: hovered ? '0 8px 20px rgba(0,0,0,0.3)' : 'none',
+      }}
+    >
+      <div style={{
+        width: 40, height: 40, borderRadius: 10, flexShrink: 0,
+        background: gradient,
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        boxShadow: hovered ? `0 4px 12px rgba(99,102,241,0.3)` : 'none',
+        transition: 'box-shadow 0.18s',
+      }}>
+        {icon}
       </div>
+      <div style={{ minWidth: 0 }}>
+        <div style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--color-text-primary)', marginBottom: 2 }}>{label}</div>
+        <div style={{ fontSize: 12, color: 'var(--color-text-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{desc}</div>
+      </div>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--color-text-muted)" strokeWidth="2" strokeLinecap="round" style={{ marginLeft: 'auto', flexShrink: 0, opacity: hovered ? 1 : 0.4, transition: 'opacity 0.18s' }}>
+        <polyline points="9 18 15 12 9 6" />
+      </svg>
+    </button>
+  );
+}
 
-      {/* SubCategories */}
-      {open && (
-        <div style={{ padding: '12px 16px' }}>
-          {cat.subcategories?.length > 0 ? (
-            cat.subcategories.map(sub => (
-              <SubCategoryBlock key={sub.subcategory_id} sub={sub} />
-            ))
-          ) : (
-            <div style={{ padding: 16, color: 'var(--color-text-muted)', fontSize: '13px' }}>
-              No sub-categories
-            </div>
-          )}
+// ── Overview Row ──────────────────────────────────────────────────────────────
+function OverviewRow({ label, count, max, color, icon }) {
+  const pct = max > 0 ? Math.round((count / max) * 100) : 0;
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 0', borderBottom: '1px solid var(--color-border-light)' }}>
+      <div style={{
+        width: 36, height: 36, borderRadius: 9, flexShrink: 0,
+        background: `${color}18`, border: `1px solid ${color}28`,
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+      }}>
+        {icon}
+      </div>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+          <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-text-primary)' }}>{label}</span>
+          <span style={{ fontSize: 13, fontWeight: 700, color }}>
+            {count} <span style={{ fontWeight: 400, color: 'var(--color-text-muted)', fontSize: 11 }}>items</span>
+          </span>
         </div>
-      )}
+        <div style={{ height: 5, background: 'rgba(255,255,255,0.06)', borderRadius: 99, overflow: 'hidden' }}>
+          <div style={{ height: '100%', width: `${pct}%`, background: color, borderRadius: 99, transition: 'width 0.8s ease', minWidth: count > 0 ? 12 : 0 }} />
+        </div>
+      </div>
     </div>
   );
 }
 
-// ── Dashboard ──────────────────────────────────────────────────────────────────
+// ── Dashboard ─────────────────────────────────────────────────────────────────
 export default function Dashboard() {
-  const [counts, setCounts]       = useState({ categories: 0, subCategories: 0, videos: 0 });
-  const [nestedData, setNested]   = useState([]);
-  const [loadingCounts, setLC]    = useState(true);
-  const [loadingNested, setLN]    = useState(true);
-  const [nestedError, setNE]      = useState(null);
-  const [search, setSearch]       = useState('');
+  const [counts, setCounts] = useState({ categories: 0, subCategories: 0, videos: 0 });
+  const [loading, setLoading] = useState(true);
+  const navigate = useNavigate();
 
-  // Firestore counts
   useEffect(() => {
     async function fetchCounts() {
       try {
@@ -256,169 +148,204 @@ export default function Dashboard() {
       } catch (err) {
         console.error('Count error:', err);
       } finally {
-        setLC(false);
+        setLoading(false);
       }
     }
     fetchCounts();
   }, []);
 
-  // Fetch nested data from /nested-content — already in Category→SubCategory→Videos format
-  const fetchNested = useCallback(async () => {
-    setLN(true); setNE(null);
-    try {
-      const res = await fetch(API_URL);
-      if (!res.ok) throw new Error(`API responded with status ${res.status}`);
-      const data = await res.json();
-      // API returns { app_name, videos: [...nested...] } — use directly
-      setNested(Array.isArray(data.videos) ? data.videos : []);
-    } catch (err) {
-      setNE('Failed to load data from API. Check your connection.');
-      console.error('fetchNested error:', err);
-    } finally {
-      setLN(false);
-    }
-  }, []);
+  const totalItems = counts.categories + counts.subCategories + counts.videos;
 
-  useEffect(() => { fetchNested(); }, [fetchNested]);
+  const statCards = [
+    {
+      label: 'CATEGORIES',
+      count: counts.categories,
+      sub: 'Total categories',
+      gradient: 'linear-gradient(135deg, #6366F1, #818CF8)',
+      glowColor: '#6366F1',
+      onClick: () => navigate('/category'),
+      icon: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6366F1" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" /></svg>,
+    },
+    {
+      label: 'SUB CATEGORIES',
+      count: counts.subCategories,
+      sub: 'Total sub categories',
+      gradient: 'linear-gradient(135deg, #7C3AED, #A78BFA)',
+      glowColor: '#7C3AED',
+      onClick: () => navigate('/sub-category'),
+      icon: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8B5CF6" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 6h16" /><path d="M8 12h12" /><path d="M12 18h8" /><path d="M4 6v12" /><path d="M8 12v6" /></svg>,
+    },
+    {
+      label: 'VIDEOS',
+      count: counts.videos,
+      sub: 'Total videos',
+      gradient: 'linear-gradient(135deg, #22C55E, #4ADE80)',
+      glowColor: '#22C55E',
+      onClick: () => navigate('/videos'),
+      icon: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#22C55E" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="4" width="14" height="16" rx="2" /><path d="M16 9l5.5-3.5v13L16 15" /></svg>,
+    },
+  ];
 
-  // Search filter
-  const filtered = nestedData.filter(cat =>
-    cat.category_name?.toLowerCase().includes(search.toLowerCase())
-  );
-
-  const Spinner = () => (
-    <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--color-text-muted)' }}>
-      <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
-        style={{ animation: 'spin 1s linear infinite' }}>
-        <path d="M21 12a9 9 0 1 1-6.219-8.56" />
-      </svg>
-      <p style={{ marginTop: 12, fontSize: '14px' }}>Loading…</p>
-    </div>
-  );
+  const quickActions = [
+    {
+      label: 'Add Category',
+      desc: 'Create a new content category',
+      gradient: 'linear-gradient(135deg, #6366F1, #7C3AED)',
+      onClick: () => navigate('/category'),
+      icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>,
+    },
+    {
+      label: 'Add Sub Category',
+      desc: 'Link a sub-category to an existing category',
+      gradient: 'linear-gradient(135deg, #7C3AED, #8B5CF6)',
+      onClick: () => navigate('/sub-category'),
+      icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>,
+    },
+    {
+      label: 'Add Video',
+      desc: 'Upload a new video to a sub-category',
+      gradient: 'linear-gradient(135deg, #22C55E, #16A34A)',
+      onClick: () => navigate('/videos'),
+      icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round"><rect x="2" y="4" width="14" height="16" rx="2" /><path d="M16 9l5.5-3.5v13L16 15" /></svg>,
+    },
+    {
+      label: 'Send Notification',
+      desc: 'Push a notification to all users',
+      gradient: 'linear-gradient(135deg, #F59E0B, #D97706)',
+      onClick: () => navigate('/notifications'),
+      icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>,
+    },
+    {
+      label: 'Manage Alerts',
+      desc: 'Control active system alerts',
+      gradient: 'linear-gradient(135deg, #EF4444, #DC2626)',
+      onClick: () => navigate('/alerts'),
+      icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><circle cx="12" cy="17" r="0.5" fill="currentColor"/></svg>,
+    },
+  ];
 
   return (
-    <div className="page-wrapper">
+    <div className="page-wrapper animate-fade-in">
       {/* ── Header ── */}
-      <div className="page-header" style={{ marginBottom: 32 }}>
+      <div className="page-header">
         <div>
-          <h1>Dashboard Overview</h1>
-          <p style={{ fontSize: '15px', color: 'var(--color-text-secondary)' }}>
-            Welcome back to your control center.
+          <h1 style={{
+            background: 'linear-gradient(135deg, #F8FAFC 30%, #94A3B8 100%)',
+            WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text',
+          }}>
+            Dashboard Overview
+          </h1>
+          <p style={{ color: 'var(--color-text-muted)', fontSize: 13.5, marginTop: 3 }}>
+            Manage your content and platform data from one powerful workspace.
           </p>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <span style={{
+            display: 'inline-flex', alignItems: 'center', gap: 6,
+            padding: '6px 12px', borderRadius: 99,
+            background: 'rgba(34,197,94,0.1)', border: '1px solid rgba(34,197,94,0.2)',
+            fontSize: 12, fontWeight: 600, color: '#22C55E',
+          }}>
+            <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#22C55E', animation: 'pulse 2s infinite' }} />
+            System Operational
+          </span>
         </div>
       </div>
 
       {/* ── Stat Cards ── */}
-      {loadingCounts ? <Spinner /> : (
-        <div style={{
-          display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
-          gap: 'var(--space-lg)', marginBottom: 'var(--space-xl)'
-        }}>
-          {[
-            { label: 'Categories',     count: counts.categories,    color: 'var(--color-primary)', bg: 'rgba(59,130,246,0.12)' },
-            { label: 'Sub Categories', count: counts.subCategories, color: 'var(--color-purple)',  bg: 'rgba(124,58,237,0.12)' },
-            { label: 'Videos',         count: counts.videos,        color: 'var(--color-success)', bg: 'rgba(16,185,129,0.12)'  },
-          ].map(({ label, count, color, bg }) => (
-            <div key={label} className="card" style={{
-              padding: '24px', display: 'flex', flexDirection: 'column',
-              gap: 12, position: 'relative', overflow: 'hidden'
-            }}>
-              <div style={{ fontSize: '13px', fontWeight: 600, textTransform: 'uppercase',
-                letterSpacing: '0.5px', color: 'var(--color-text-secondary)' }}>
-                {label}
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-                <div style={{ width: 48, height: 48, borderRadius: 'var(--radius-md)',
-                  background: bg, color, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <FolderIcon color={color} />
-                </div>
-                <span style={{ fontSize: '40px', fontWeight: 800, color: 'var(--color-text-primary)', lineHeight: 1 }}>
-                  {count}
-                </span>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
+      <div className="stat-cards" style={{ marginBottom: 28 }}>
+        {loading ? (
+          <><StatSkeleton /><StatSkeleton /><StatSkeleton /></>
+        ) : (
+          statCards.map(card => <StatCard key={card.label} {...card} />)
+        )}
+      </div>
 
-      {/* ── Nested Content Section ── */}
-      <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
-        {/* Section Header */}
-        <div style={{
-          padding: '20px 24px',
-          borderBottom: '1px solid var(--color-border)',
-          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-          flexWrap: 'wrap', gap: 12,
-          background: 'linear-gradient(135deg, rgba(59,130,246,0.04) 0%, rgba(124,58,237,0.04) 100%)'
-        }}>
-          <div>
-            <h2 style={{ fontSize: '17px', fontWeight: 700, color: 'var(--color-text-primary)', margin: 0 }}>
-              📂 Nested Content Tree
+      {/* ── Quick Actions + Overview row ── */}
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 340px', gap: 20, marginBottom: 0 }}>
+
+        {/* Quick Actions */}
+        <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
+          <div style={{ padding: '18px 20px 14px', borderBottom: '1px solid var(--color-border)' }}>
+            <h2 style={{ fontSize: 14, fontWeight: 700, color: 'var(--color-text-primary)', margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6366F1" strokeWidth="2" strokeLinecap="round">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+              </svg>
+              Quick Actions
             </h2>
-            <p style={{ fontSize: '13px', color: 'var(--color-text-muted)', marginTop: 4 }}>
-              Category → Sub-Category → Videos
+            <p style={{ fontSize: 12, color: 'var(--color-text-muted)', marginTop: 2 }}>Jump directly to common tasks</p>
+          </div>
+          <div style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {quickActions.map(a => <QuickAction key={a.label} {...a} />)}
+          </div>
+        </div>
+
+        {/* Platform Overview */}
+        <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
+          <div style={{ padding: '18px 20px 14px', borderBottom: '1px solid var(--color-border)' }}>
+            <h2 style={{ fontSize: 14, fontWeight: 700, color: 'var(--color-text-primary)', margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8B5CF6" strokeWidth="2" strokeLinecap="round">
+                <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
+              </svg>
+              Content Overview
+            </h2>
+            <p style={{ fontSize: 12, color: 'var(--color-text-muted)', marginTop: 2 }}>
+              {loading ? 'Loading…' : `${totalItems} total items`}
             </p>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            {/* Search */}
-            <div style={{ position: 'relative' }}>
-              <svg style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)',
-                color: 'var(--color-text-muted)' }} width="14" height="14" viewBox="0 0 24 24"
-                fill="none" stroke="currentColor" strokeWidth="2">
-                <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
-              </svg>
-              <input
-                type="text" placeholder="Search category…" value={search}
-                onChange={e => setSearch(e.target.value)}
-                style={{
-                  paddingLeft: 32, paddingRight: 12, paddingTop: 8, paddingBottom: 8,
-                  fontSize: '13px', borderRadius: 'var(--radius-md)',
-                  border: '1px solid var(--color-border)',
-                  background: 'var(--color-surface)', color: 'var(--color-text-primary)',
-                  outline: 'none', width: 200,
-                }}
-              />
-            </div>
-            {/* Refresh */}
-            <button onClick={fetchNested} style={{
-              padding: '8px 16px', borderRadius: 'var(--radius-md)',
-              background: 'var(--color-primary)', color: '#fff',
-              border: 'none', cursor: 'pointer', fontSize: '13px', fontWeight: 600,
-              display: 'flex', alignItems: 'center', gap: 6,
-              transition: 'opacity var(--transition)',
-            }} onMouseEnter={e => e.currentTarget.style.opacity = '0.85'}
-               onMouseLeave={e => e.currentTarget.style.opacity = '1'}>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                <polyline points="23 4 23 10 17 10" /><polyline points="1 20 1 14 7 14" />
-                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
-              </svg>
-              Refresh
-            </button>
+          <div style={{ padding: '4px 20px 16px' }}>
+            {loading ? (
+              <div style={{ paddingTop: 16, display: 'flex', flexDirection: 'column', gap: 14 }}>
+                {[80, 60, 45].map(w => (
+                  <div key={w} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 0' }}>
+                    <div className="skeleton" style={{ width: 36, height: 36, borderRadius: 9, flexShrink: 0 }} />
+                    <div style={{ flex: 1 }}>
+                      <div className="skeleton" style={{ width: `${w}%`, height: 10, marginBottom: 8 }} />
+                      <div className="skeleton" style={{ width: '100%', height: 5, borderRadius: 99 }} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <>
+                <OverviewRow
+                  label="Categories"
+                  count={counts.categories}
+                  max={Math.max(counts.categories, counts.subCategories, counts.videos, 1)}
+                  color="#6366F1"
+                  icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6366F1" strokeWidth="1.8" strokeLinecap="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" /></svg>}
+                />
+                <OverviewRow
+                  label="Sub Categories"
+                  count={counts.subCategories}
+                  max={Math.max(counts.categories, counts.subCategories, counts.videos, 1)}
+                  color="#8B5CF6"
+                  icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8B5CF6" strokeWidth="1.8" strokeLinecap="round"><path d="M4 6h16" /><path d="M8 12h12" /><path d="M4 6v12" /></svg>}
+                />
+                <OverviewRow
+                  label="Videos"
+                  count={counts.videos}
+                  max={Math.max(counts.categories, counts.subCategories, counts.videos, 1)}
+                  color="#22C55E"
+                  icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#22C55E" strokeWidth="1.8" strokeLinecap="round"><rect x="2" y="4" width="14" height="16" rx="2" /><path d="M16 9l5.5-3.5v13L16 15" /></svg>}
+                />
+                <div style={{ marginTop: 16, paddingTop: 14, borderTop: '1px solid var(--color-border-light)' }}>
+                  <div style={{ fontSize: 11, color: 'var(--color-text-muted)', marginBottom: 8, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px' }}>Total Platform Items</div>
+                  <div style={{ fontSize: 28, fontWeight: 800, letterSpacing: '-1px', color: 'var(--color-text-primary)' }}>{totalItems}</div>
+                </div>
+              </>
+            )}
           </div>
-        </div>
-
-        {/* Content */}
-        <div style={{ padding: '20px 24px' }}>
-          {loadingNested ? <Spinner /> : nestedError ? (
-            <div style={{ textAlign: 'center', padding: '40px 0', color: 'var(--color-danger)' }}>
-              <p style={{ fontSize: '14px' }}>⚠️ {nestedError}</p>
-              <button onClick={fetchNested} style={{
-                marginTop: 12, padding: '8px 20px', borderRadius: 'var(--radius-md)',
-                background: 'var(--color-danger)', color: '#fff', border: 'none',
-                cursor: 'pointer', fontWeight: 600
-              }}>Retry</button>
-            </div>
-          ) : filtered.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '40px 0', color: 'var(--color-text-muted)', fontSize: '14px' }}>
-              {search ? `"${search}" ke liye koi category nahi mili.` : 'No data available.'}
-            </div>
-          ) : (
-            filtered.map(cat => <CategoryBlock key={cat.category_id} cat={cat} />)
-          )}
         </div>
       </div>
 
-      <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+      {/* Responsive override for the grid */}
+      <style>{`
+        @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+        @media (max-width: 900px) {
+          .dashboard-grid { grid-template-columns: 1fr !important; }
+        }
+      `}</style>
     </div>
   );
 }

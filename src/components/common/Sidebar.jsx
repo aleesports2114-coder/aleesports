@@ -5,7 +5,7 @@ const navItems = [
     path: '/',
     label: 'Dashboard',
     icon: (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
         <rect x="3" y="3" width="7" height="7" rx="1.5" />
         <rect x="14" y="3" width="7" height="7" rx="1.5" />
         <rect x="3" y="14" width="7" height="7" rx="1.5" />
@@ -13,14 +13,12 @@ const navItems = [
       </svg>
     ),
   },
-
   {
     path: '/category',
     label: 'Category',
     icon: (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M3 6h18M3 12h18M3 18h12" />
-        <circle cx="20" cy="18" r="2" />
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
       </svg>
     ),
   },
@@ -28,12 +26,9 @@ const navItems = [
     path: '/sub-category',
     label: 'Sub Category',
     icon: (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M4 6h16" />
-        <path d="M8 12h12" />
-        <path d="M12 18h8" />
-        <path d="M4 6v12" />
-        <path d="M8 12v6" />
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M4 6h16" /><path d="M8 12h12" /><path d="M12 18h8" />
+        <path d="M4 6v12" /><path d="M8 12v6" />
       </svg>
     ),
   },
@@ -41,7 +36,7 @@ const navItems = [
     path: '/videos',
     label: 'Videos',
     icon: (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
         <rect x="2" y="4" width="14" height="16" rx="2" />
         <path d="M16 9l5.5-3.5v13L16 15" />
         <circle cx="9" cy="12" r="2" fill="currentColor" stroke="none" opacity="0.5" />
@@ -52,10 +47,9 @@ const navItems = [
     path: '/notifications',
     label: 'Notifications',
     icon: (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
         <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
         <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-        <line x1="12" y1="2" x2="12" y2="4" strokeWidth="2" />
       </svg>
     ),
   },
@@ -63,7 +57,7 @@ const navItems = [
     path: '/alerts',
     label: 'Alerts',
     icon: (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
         <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
         <line x1="12" y1="9" x2="12" y2="13" />
         <circle cx="12" cy="17" r="0.5" fill="currentColor" />
@@ -72,22 +66,46 @@ const navItems = [
   },
 ];
 
+// TP Logo SVG (matches favicon.svg exactly)
+const TPLogo = () => (
+  <svg viewBox="0 0 100 100" width="24" height="24" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="sidebarGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stopColor="#6366F1" />
+        <stop offset="100%" stopColor="#7C3AED" />
+      </linearGradient>
+    </defs>
+    <text x="50" y="67" fontFamily="Inter, sans-serif" fontSize="52" fontWeight="800" fill="white" textAnchor="middle">TP</text>
+  </svg>
+);
+
 export default function Sidebar({ isOpen, isCollapsed, onClose }) {
   return (
     <aside className={`sidebar ${isOpen ? 'open' : ''} ${isCollapsed ? 'collapsed' : ''}`}>
-      <div className="sidebar-logo" style={{ justifyContent: 'center' }}>
-        {isCollapsed ? (
-          <span className="sidebar-logo-text" style={{ fontSize: '20px' }}>TP</span>
-        ) : (
-          <span className="sidebar-logo-text" style={{ fontSize: '20px' }}>Task Pilot</span>
+      {/* Logo */}
+      <div className="sidebar-logo">
+        <div className="sidebar-logo-icon">
+          <TPLogo />
+        </div>
+        {!isCollapsed && (
+          <span className="sidebar-logo-text">
+            Task <span>Pilot</span>
+            <p></p>
+          </span>
         )}
       </div>
 
+      {/* Navigation */}
       <nav className="sidebar-nav">
+        {!isCollapsed && (
+          <div className="sidebar-section-label">Navigation</div>
+        )}
+
         {navItems.map((item) => (
           <NavLink
             key={item.path}
             to={item.path}
+            end={item.path === '/'}
             className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
             onClick={onClose}
             title={isCollapsed ? item.label : undefined}
@@ -97,6 +115,32 @@ export default function Sidebar({ isOpen, isCollapsed, onClose }) {
           </NavLink>
         ))}
       </nav>
+
+      {/* Bottom section */}
+      {!isCollapsed && (
+        <div className="sidebar-bottom">
+          <div style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 10,
+            padding: '10px 12px',
+            borderRadius: 10,
+            background: 'rgba(99,102,241,0.07)',
+            border: '1px solid rgba(99,102,241,0.15)',
+          }}>
+            <div style={{
+              width: 30, height: 30, borderRadius: 8,
+              background: 'linear-gradient(135deg, #6366F1 0%, #7C3AED 100%)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              fontSize: 12, fontWeight: 700, color: '#fff', flexShrink: 0,
+            }}>A</div>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Admin</div>
+              <div style={{ fontSize: 11, color: 'var(--color-text-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>admin@taskpilot.com</div>
+            </div>
+          </div>
+        </div>
+      )}
     </aside>
   );
 }

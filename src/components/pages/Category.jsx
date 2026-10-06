@@ -17,19 +17,30 @@ import ConfirmDelete from '../common/ConfirmDelete';
 const COLLECTION = 'categories';
 const EMPTY_FORM  = { name: '', imageUrl: '', description: '' };
 
+// ── Spinner ──────────────────────────────────────────────────────────────────
+const Spinner = () => (
+  <div style={{ textAlign: 'center', padding: '56px 0', color: 'var(--color-text-muted)' }}>
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+      className="spin" style={{ margin: '0 auto', display: 'block' }}>
+      <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+    </svg>
+    <p style={{ marginTop: 10, fontSize: 13 }}>Loading categories…</p>
+  </div>
+);
+
 export default function Category() {
   const [createOpen, setCreateOpen] = useState(false);
   const [editOpen,   setEditOpen]   = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [form,       setForm]       = useState(EMPTY_FORM);
-  const [editItem,   setEditItem]   = useState(null);   // full Firestore doc { id, ...data }
-  const [deleteItem, setDeleteItem] = useState(null);   // full Firestore doc
+  const [editItem,   setEditItem]   = useState(null);
+  const [deleteItem, setDeleteItem] = useState(null);
   const [items,      setItems]      = useState([]);
   const [loading,    setLoading]    = useState(true);
   const [saving,     setSaving]     = useState(false);
   const [search,     setSearch]     = useState('');
 
-  // ─── Fetch from Firestore ──────────────────────────────────────────────────
+  // ── Fetch from Firestore ──────────────────────────────────────────────────
   const fetchCategories = async () => {
     setLoading(true);
     try {
@@ -45,7 +56,7 @@ export default function Category() {
 
   useEffect(() => { fetchCategories(); }, []);
 
-  // ─── Create ────────────────────────────────────────────────────────────────
+  // ── Create ────────────────────────────────────────────────────────────────
   const handleCreate = async (e) => {
     e.preventDefault();
     if (!form.name.trim()) return;
@@ -68,7 +79,7 @@ export default function Category() {
     }
   };
 
-  // ─── Open Edit ─────────────────────────────────────────────────────────────
+  // ── Open Edit ─────────────────────────────────────────────────────────────
   const openEdit = (item) => {
     setForm({
       name:        item.name,
@@ -79,7 +90,7 @@ export default function Category() {
     setEditOpen(true);
   };
 
-  // ─── Save Edit ─────────────────────────────────────────────────────────────
+  // ── Save Edit ─────────────────────────────────────────────────────────────
   const handleEdit = async (e) => {
     e.preventDefault();
     if (!form.name.trim() || !editItem) return;
@@ -100,7 +111,7 @@ export default function Category() {
     }
   };
 
-  // ─── Delete ────────────────────────────────────────────────────────────────
+  // ── Delete ────────────────────────────────────────────────────────────────
   const handleDelete = async () => {
     if (!deleteItem) return;
     try {
@@ -113,20 +124,20 @@ export default function Category() {
     }
   };
 
-  // ─── Filtered list ─────────────────────────────────────────────────────────
+  // ── Filtered list ─────────────────────────────────────────────────────────
   const filtered = items.filter(it =>
     it.name.toLowerCase().includes(search.toLowerCase()) ||
     it.description.toLowerCase().includes(search.toLowerCase())
   );
 
-  // ─── Format timestamp ──────────────────────────────────────────────────────
+  // ── Format timestamp ──────────────────────────────────────────────────────
   const fmtDate = (ts) => {
     if (!ts) return '—';
     const d = ts.toDate ? ts.toDate() : new Date(ts);
     return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   };
 
-  // ─── Form Fields (inline JSX to avoid focus-loss bug) ────────────────────────
+  // ── Form Fields ───────────────────────────────────────────────────────────
   const renderFormFields = () => (
     <>
       <div className="form-group">
@@ -145,7 +156,7 @@ export default function Category() {
         <input
           className="input"
           type="url"
-          placeholder="https://example.com/category-image.png"
+          placeholder="https://example.com/image.png"
           value={form.imageUrl}
           onChange={e => setForm(p => ({ ...p, imageUrl: e.target.value }))}
         />
@@ -165,128 +176,147 @@ export default function Category() {
   );
 
   return (
-    <div className="page-wrapper">
+    <div className="page-wrapper animate-fade-in">
+      {/* Header */}
       <div className="page-header">
         <div>
           <h1>Categories</h1>
-          <p>Create and review the top-level media categories.</p>
+          <p>Create and manage the top-level media categories.</p>
         </div>
         <button
           className="btn btn-primary"
           onClick={() => { setForm(EMPTY_FORM); setCreateOpen(true); }}
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <line x1="12" y1="5" x2="12" y2="19"/>
-            <line x1="5" y1="12" x2="19" y2="12"/>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+            <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
           </svg>
-          Create Category
+          New Category
         </button>
       </div>
 
       {/* Filter bar */}
-      <div className="card filter-bar" style={{ padding: '20px', marginBottom: 'var(--space-xl)', display: 'flex', gap: '16px', alignItems: 'center' }}>
-        <div className="input-with-icon" style={{ flex: 1, minWidth: '250px' }}>
-          <svg className="input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <circle cx="11" cy="11" r="8"/>
-            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      <div className="filter-bar">
+        <div className="input-with-icon" style={{ flex: 1, minWidth: 240 }}>
+          <svg className="input-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
           </svg>
           <input
             type="text"
             className="input"
-            placeholder="Search categories..."
+            placeholder="Search categories…"
             value={search}
             onChange={e => setSearch(e.target.value)}
           />
         </div>
-        <button className="btn btn-outline" onClick={() => setSearch('')}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
-          </svg>
-          {search ? 'Clear' : 'Filter'}
-        </button>
+        {search && (
+          <button className="btn btn-ghost btn-sm" onClick={() => setSearch('')}>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+              <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+            Clear
+          </button>
+        )}
+        <div style={{ marginLeft: 'auto', fontSize: 13, color: 'var(--color-text-muted)' }}>
+          {!loading && <span>{filtered.length} {filtered.length === 1 ? 'category' : 'categories'}</span>}
+        </div>
       </div>
 
       {/* Table */}
       <div className="table-wrap">
         <div className="table-scroll">
           {loading ? (
-            <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--color-text-muted)' }}>
-              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ animation: 'spin 1s linear infinite' }}>
-                <path d="M21 12a9 9 0 1 1-6.219-8.56"/>
-              </svg>
-              <p style={{ marginTop: 12 }}>Loading categories…</p>
-            </div>
+            <Spinner />
           ) : filtered.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--color-text-muted)' }}>
-              <p>{search ? 'No categories match your search.' : 'No categories yet. Click "Create Category" to add one.'}</p>
+            <div style={{ textAlign: 'center', padding: '56px 0', color: 'var(--color-text-muted)' }}>
+              <div style={{
+                width: 52, height: 52, borderRadius: '50%',
+                background: 'rgba(99,102,241,0.08)',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                margin: '0 auto 14px',
+              }}>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#6366F1" strokeWidth="1.8" strokeLinecap="round">
+                  <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+                </svg>
+              </div>
+              <p style={{ fontSize: 14, marginBottom: 6, color: 'var(--color-text-secondary)', fontWeight: 600 }}>
+                {search ? 'No results found' : 'No categories yet'}
+              </p>
+              <p style={{ fontSize: 13 }}>
+                {search ? `No categories match "${search}".` : 'Click "New Category" to create your first one.'}
+              </p>
             </div>
           ) : (
             <table>
               <thead>
                 <tr>
-                  <th>#</th>
+                  <th style={{ width: 44 }}>#</th>
                   <th>Name</th>
                   <th>Description</th>
                   <th>Created</th>
                   <th>Status</th>
-                  <th>Action</th>
+                  <th style={{ textAlign: 'right' }}>Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {filtered.map((item, idx) => (
                   <tr key={item.id}>
-                    <td style={{ color: 'var(--color-text-muted)', fontSize: '13px' }}>{idx + 1}</td>
+                    <td style={{ color: 'var(--color-text-muted)', fontSize: 12 }}>{idx + 1}</td>
                     <td>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                         {item.imageUrl ? (
                           <img
                             src={item.imageUrl}
                             alt={item.name}
-                            style={{ width: 36, height: 36, borderRadius: 8, objectFit: 'cover', flexShrink: 0 }}
+                            style={{ width: 34, height: 34, borderRadius: 8, objectFit: 'cover', flexShrink: 0 }}
                             onError={e => { e.target.style.display = 'none'; }}
                           />
                         ) : (
                           <div style={{
-                            width: 36, height: 36, borderRadius: 8, flexShrink: 0,
-                            background: 'var(--color-primary)', display: 'flex',
-                            alignItems: 'center', justifyContent: 'center',
-                            color: '#fff', fontWeight: 700, fontSize: 14
+                            width: 34, height: 34, borderRadius: 8, flexShrink: 0,
+                            background: 'linear-gradient(135deg, rgba(99,102,241,0.25) 0%, rgba(124,58,237,0.2) 100%)',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center',
+                            color: '#A5B4FC', fontWeight: 700, fontSize: 13,
+                            border: '1px solid rgba(99,102,241,0.2)',
                           }}>
                             {item.name.charAt(0).toUpperCase()}
                           </div>
                         )}
-                        <span style={{ fontWeight: 600 }}>{item.name}</span>
+                        <span style={{ fontWeight: 600, fontSize: 13.5 }}>{item.name}</span>
                       </div>
                     </td>
-                    <td style={{ color: 'var(--color-text-muted)', maxWidth: '260px' }}>{item.description}</td>
-                    <td style={{ color: 'var(--color-text-muted)', whiteSpace: 'nowrap' }}>{fmtDate(item.createdAt)}</td>
+                    <td style={{ color: 'var(--color-text-muted)', maxWidth: 260, fontSize: 13 }}>
+                      <span style={{ display: '-webkit-box', WebkitLineClamp: 1, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                        {item.description}
+                      </span>
+                    </td>
+                    <td style={{ color: 'var(--color-text-muted)', whiteSpace: 'nowrap', fontSize: 13 }}>
+                      {fmtDate(item.createdAt)}
+                    </td>
                     <td>
                       <span className={`badge ${item.status === 'Active' ? 'badge-success' : 'badge-warning'}`}>
                         {item.status}
                       </span>
                     </td>
                     <td>
-                      <div style={{ display: 'flex', gap: '8px' }}>
-                        {/* Edit */}
+                      <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
                         <button
-                          className="btn btn-outline"
-                          style={{ padding: '6px 10px' }}
+                          className="btn btn-outline btn-sm"
                           onClick={() => openEdit(item)}
                           title="Edit"
+                          style={{ padding: '5px 10px' }}
                         >
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                             <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
                             <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
                           </svg>
                         </button>
-                        {/* Delete */}
                         <button
-                          className="btn"
-                          style={{ padding: '6px 10px', background: 'rgba(239,68,68,.12)', color: '#ef4444', border: '1px solid rgba(239,68,68,.25)' }}
+                          className="btn btn-sm"
+                          style={{ padding: '5px 10px', background: 'rgba(239,68,68,0.1)', color: '#f87171', border: '1px solid rgba(239,68,68,0.2)' }}
                           onClick={() => { setDeleteItem(item); setDeleteOpen(true); }}
                           title="Delete"
                         >
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                             <polyline points="3 6 5 6 21 6"/>
                             <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
                             <path d="M10 11v6M14 11v6"/>
@@ -310,7 +340,7 @@ export default function Category() {
           <div className="modal-footer">
             <button type="button" className="btn btn-outline" onClick={() => setCreateOpen(false)}>Cancel</button>
             <button type="submit" className="btn btn-primary" disabled={saving}>
-              {saving ? 'Creating…' : 'Create'}
+              {saving ? 'Creating…' : 'Create Category'}
             </button>
           </div>
         </form>
@@ -336,9 +366,6 @@ export default function Category() {
         onConfirm={handleDelete}
         itemName={deleteItem?.name ?? ''}
       />
-
-      {/* Spinner keyframe */}
-      <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
     </div>
   );
 }

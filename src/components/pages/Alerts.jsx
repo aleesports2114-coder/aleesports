@@ -24,15 +24,17 @@ const Toggle = ({ value, onChange }) => (
     onClick={() => onChange(!value)}
     style={{
       width: '44px', height: '24px', borderRadius: '9999px', padding: '2px',
-      background: value ? 'var(--color-primary)' : 'var(--color-surface-3)',
+      background: value ? '#6366F1' : 'rgba(255,255,255,0.08)',
       transition: 'background 0.2s', display: 'flex', alignItems: 'center',
-      border: 'none', cursor: 'pointer',
+      border: `1px solid ${value ? 'rgba(99,102,241,0.5)' : 'rgba(255,255,255,0.1)'}`,
+      cursor: 'pointer', flexShrink: 0,
     }}
   >
     <span style={{
-      width: '20px', height: '20px', borderRadius: '50%', background: '#fff',
+      width: '18px', height: '18px', borderRadius: '50%', background: '#fff',
       transform: value ? 'translateX(20px)' : 'translateX(0)',
       transition: 'transform 0.2s', display: 'block',
+      boxShadow: '0 1px 3px rgba(0,0,0,0.4)',
     }} />
   </button>
 );
@@ -227,7 +229,7 @@ export default function Alerts() {
   );
 
   return (
-    <div className="page-wrapper">
+    <div className="page-wrapper animate-fade-in">
       {/* Header */}
       <div className="page-header">
         <div>
@@ -235,11 +237,11 @@ export default function Alerts() {
           <p>Manage alert links and control which single alert is active.</p>
         </div>
         <button className="btn btn-primary" onClick={() => { setForm(EMPTY_FORM); setCreateOpen(true); }}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
             <line x1="12" y1="5" x2="12" y2="19"/>
             <line x1="5" y1="12" x2="19" y2="12"/>
           </svg>
-          Create Alert
+          New Alert
         </button>
       </div>
 
@@ -247,106 +249,73 @@ export default function Alerts() {
       <div className="table-wrap">
         <div className="table-scroll">
           {loading ? (
-            <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--color-text-muted)' }}>
-              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
-                style={{ animation: 'spin 1s linear infinite' }}>
+            <div style={{ textAlign: 'center', padding: '56px 0', color: 'var(--color-text-muted)' }}>
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+                className="spin" style={{ margin: '0 auto', display: 'block' }}>
                 <path d="M21 12a9 9 0 1 1-6.219-8.56"/>
               </svg>
-              <p style={{ marginTop: 12 }}>Loading alerts…</p>
+              <p style={{ marginTop: 10, fontSize: 13 }}>Loading alerts…</p>
             </div>
           ) : items.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--color-text-muted)' }}>
-              <p>No alerts yet. Click "Create Alert" to add one.</p>
+            <div style={{ textAlign: 'center', padding: '56px 0', color: 'var(--color-text-muted)' }}>
+              <div style={{ width: 52, height: 52, borderRadius: '50%', background: 'rgba(239,68,68,0.08)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 14px' }}>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#EF4444" strokeWidth="1.8" strokeLinecap="round">
+                  <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                  <line x1="12" y1="9" x2="12" y2="13"/><circle cx="12" cy="17" r="0.5" fill="currentColor"/>
+                </svg>
+              </div>
+              <p style={{ fontSize: 14, fontWeight: 600, color: 'var(--color-text-secondary)', marginBottom: 4 }}>No alerts yet</p>
+              <p style={{ fontSize: 13 }}>Click "New Alert" to add your first alert.</p>
             </div>
           ) : (
             <table>
               <thead>
                 <tr>
-                  <th>#</th>
+                  <th style={{ width: 44 }}>#</th>
                   <th>Label</th>
                   <th>URL</th>
                   <th>Thumbnail</th>
                   <th>Active</th>
                   <th>Created</th>
-                  <th>Action</th>
+                  <th style={{ textAlign: 'right' }}>Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {items.map((item, idx) => (
                   <tr key={item.id}>
-                    <td style={{ color: 'var(--color-text-muted)', fontSize: '13px' }}>{idx + 1}</td>
-
-                    {/* Label */}
-                    <td style={{ fontWeight: 600 }}>{item.label}</td>
-
-                    {/* URL */}
-                    <td style={{ maxWidth: '200px' }}>
+                    <td style={{ color: 'var(--color-text-muted)', fontSize: 12 }}>{idx + 1}</td>
+                    <td style={{ fontWeight: 600, fontSize: 13.5 }}>{item.label}</td>
+                    <td style={{ maxWidth: 200 }}>
                       {item.url ? (
-                        <a
-                          href={item.url}
-                          target="_blank"
-                          rel="noreferrer"
-                          style={{
-                            color: 'var(--color-primary)', fontSize: '13px',
-                            textDecoration: 'none', display: 'block',
-                            overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-                          }}
-                          title={item.url}
-                        >
+                        <a href={item.url} target="_blank" rel="noreferrer"
+                          style={{ color: '#A5B4FC', fontSize: 12.5, textDecoration: 'none', display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+                          title={item.url}>
                           {item.url}
                         </a>
                       ) : (
                         <span style={{ color: 'var(--color-text-muted)' }}>—</span>
                       )}
                     </td>
-
-                    {/* Thumbnail — with broken-image fallback */}
                     <td>
                       {item.thumbnailUrl ? (
                         <ThumbnailCell src={item.thumbnailUrl} alt={item.label} />
                       ) : (
-                        <span style={{ color: 'var(--color-text-muted)', fontSize: '13px' }}>—</span>
+                        <span style={{ color: 'var(--color-text-muted)', fontSize: 13 }}>—</span>
                       )}
                     </td>
-
-                    {/* Active badge */}
                     <td>
                       <span className={`badge ${item.active ? 'badge-success' : 'badge-warning'}`}>
                         {item.active ? 'Active' : 'Inactive'}
                       </span>
                     </td>
-
-                    {/* Created date */}
-                    <td style={{ color: 'var(--color-text-muted)', whiteSpace: 'nowrap', fontSize: '13px' }}>
-                      {fmtDate(item.createdAt)}
-                    </td>
-
-                    {/* Actions */}
+                    <td style={{ color: 'var(--color-text-muted)', whiteSpace: 'nowrap', fontSize: 13 }}>{fmtDate(item.createdAt)}</td>
                     <td>
-                      <div style={{ display: 'flex', gap: '8px' }}>
-                        <button
-                          className="btn btn-outline"
-                          style={{ padding: '6px 10px' }}
-                          onClick={() => openEdit(item)}
-                          title="Edit"
-                        >
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
-                            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
-                          </svg>
+                      <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
+                        <button className="btn btn-outline btn-sm" style={{ padding: '5px 10px' }} onClick={() => openEdit(item)} title="Edit">
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
                         </button>
-                        <button
-                          className="btn"
-                          style={{ padding: '6px 10px', background: 'rgba(239,68,68,.12)', color: '#ef4444', border: '1px solid rgba(239,68,68,.25)' }}
-                          onClick={() => { setDeleteItem(item); setDeleteOpen(true); }}
-                          title="Delete"
-                        >
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                            <polyline points="3 6 5 6 21 6"/>
-                            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
-                            <path d="M10 11v6M14 11v6"/>
-                            <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
-                          </svg>
+                        <button className="btn btn-sm" style={{ padding: '5px 10px', background: 'rgba(239,68,68,0.1)', color: '#f87171', border: '1px solid rgba(239,68,68,0.2)' }} onClick={() => { setDeleteItem(item); setDeleteOpen(true); }} title="Delete">
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
                         </button>
                       </div>
                     </td>

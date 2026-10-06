@@ -19,7 +19,7 @@ import { messaging } from '../firebase';
 
 // ── Constants ──────────────────────────────────────────────────────────────
 const DEVICE_ID_KEY = 'persistent_device_id';
-const REGISTER_URL = 'https://dev-zone-streaming-panel.vercel.app/push-notifications/devices';
+const REGISTER_URL = '/push-notifications/devices';
 
 // Replace with your VAPID public key from Firebase Console:
 //   Project Settings → Cloud Messaging → Web Push certificates → Key pair

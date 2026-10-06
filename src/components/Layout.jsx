@@ -13,22 +13,29 @@ export default function Layout() {
     setMobileOpen(false);
   }, [location.pathname]);
 
-  const toggleMobile = () => setMobileOpen(!mobileOpen);
   const closeMobile = () => setMobileOpen(false);
-  const toggleCollapse = () => setIsCollapsed(!isCollapsed);
+
+  // ONE unified toggle — on >=1024px it collapses, on <1024px it opens drawer
+  const handleMenuToggle = () => {
+    if (window.innerWidth >= 1024) {
+      setIsCollapsed(prev => !prev);
+    } else {
+      setMobileOpen(prev => !prev);
+    }
+  };
 
   return (
     <div className={`app-layout ${isCollapsed ? 'sidebar-collapsed' : ''}`}>
       <Sidebar isOpen={mobileOpen} isCollapsed={isCollapsed} onClose={closeMobile} />
-      
+
       {/* Mobile overlay */}
-      <div 
+      <div
         className={`sidebar-overlay ${mobileOpen ? 'visible' : ''}`}
         onClick={closeMobile}
-      ></div>
-      
-      <Navbar onMobileToggle={toggleMobile} onCollapseToggle={toggleCollapse} isCollapsed={isCollapsed} />
-      
+      />
+
+      <Navbar onMenuToggle={handleMenuToggle} isCollapsed={isCollapsed} />
+
       <main className="main-content">
         <Outlet />
       </main>
