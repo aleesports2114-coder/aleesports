@@ -12,6 +12,11 @@ export default defineConfig({
         changeOrigin: true,
         secure: true,
       },
+      '/alert': {
+        target: 'https://dev-zone-streaming-panel.vercel.app',
+        changeOrigin: true,
+        secure: true,
+      },
     },
   },
 })

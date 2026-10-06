@@ -620,6 +620,24 @@ export default function Notifications() {
                     "var(--color-bg)",
                 }}
               />
+
+              {/* Live Image Preview — no size restrictions */}
+              {imageUrl.trim() && (
+                <div style={{ marginTop: "10px" }}>
+                  <img
+                    src={imageUrl.trim()}
+                    alt="Notification image preview"
+                    onError={(e) => { e.currentTarget.style.display = "none"; }}
+                    onLoad={(e)  => { e.currentTarget.style.display = "block"; }}
+                    style={{
+                      display: "block",
+                      maxWidth: "100%",
+                      borderRadius: "8px",
+                      border: "1px solid var(--color-border)",
+                    }}
+                  />
+                </div>
+              )}
             </div>
 
             {/* Open Screen */}

@@ -21,6 +21,10 @@
       "destination": "/api/push-notifications/devices"
     },
     {
+      "source": "/alert",
+      "destination": "/api/alert"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

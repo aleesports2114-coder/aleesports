@@ -372,7 +372,7 @@ input, textarea, select { font-family: inherit; font-size: inherit; }
   align-items: center;
   justify-content: space-between;
   padding: 0 24px;
-  z-index: 50;
+  z-index: 110;
   transition: left var(--transition), background-color var(--transition);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
@@ -434,7 +434,7 @@ input, textarea, select { font-family: inherit; font-size: inherit; }
   box-shadow: 0 20px 40px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.04);
   transform-origin: top right;
   animation: dropdownFade 0.15s ease;
-  z-index: 200;
+  z-index: 300;
 }
 
 .dark .profile-dropdown {
