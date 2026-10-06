@@ -1,4 +1,4 @@
-﻿// firebase-messaging-sw.js
+// firebase-messaging-sw.js
 // This service worker handles background FCM push notifications.
 // It MUST be in the /public root so it is served at /firebase-messaging-sw.js
 
@@ -20,17 +20,24 @@ const messaging = firebase.messaging();
 // Background message handler
 messaging.onBackgroundMessage((payload) => {
   console.log('[SW] Background message received:', payload);
+
+  // FCM automatically shows notification when notification field exists.
+  // We only need to manually show when there's extra data (e.g. image).
+  const imageUrl = payload.data?.imageUrl || payload.notification?.image;
+
   const notificationTitle =
     payload.notification?.title ??
     payload.data?.title ??
     'New Notification';
+
   const notificationOptions = {
-    body: payload.notification?.body ?? payload.data?.body ?? '',
-    icon: payload.data?.imageUrl ?? '/favicon.svg',
-    image: payload.data?.imageUrl ?? undefined,
-    data: payload.data,
+    body:  payload.notification?.body ?? payload.data?.body ?? '',
+    icon:  imageUrl ?? '/favicon.svg',
+    image: imageUrl ?? undefined,
     badge: '/favicon.svg',
+    data:  payload.data,
   };
+
   self.registration.showNotification(notificationTitle, notificationOptions);
 });
 

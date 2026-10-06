@@ -10,7 +10,7 @@ import {
 import { db } from "../../firebase";
 
 // ── API Base ────────────────────────────────────────────────────────────────
-const API_BASE = "https://dev-zone-streaming-panel.vercel.app";
+const API_BASE = "";
 
 // ── API & Firebase helpers ─────────────────────────────────────────────────
 

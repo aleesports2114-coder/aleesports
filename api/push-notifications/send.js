@@ -91,10 +91,10 @@ export default async function handler(req, res) {
     if (!title || !body)
       return res.status(400).json({ error: "title and body are required" });
 
-    const notification = { title, body };
+    const notification = { title, body, ...(imageUrl && { image: imageUrl }) };
     const dataPayload = {};
     if (imageUrl) dataPayload.imageUrl = imageUrl;
-    if (screen) dataPayload.screen = screen;
+    if (screen)   dataPayload.screen   = screen;
 
     const buildMessage = (target) => ({
       ...target,
@@ -107,6 +107,12 @@ export default async function handler(req, res) {
       },
       ...(imageUrl && {
         apns: { payload: { aps: {} }, fcm_options: { image: imageUrl } },
+      }),
+      ...(imageUrl && {
+        webpush: {
+          notification: { image: imageUrl },
+          fcm_options: { link: screen || '/' },
+        },
       }),
     });
 
