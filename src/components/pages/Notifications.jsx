@@ -20,15 +20,15 @@ async function fetchDevices({ page = 1, limit: limitCount = 6 } = {}) {
   if (page === 1) lastVisibleDoc = null;
 
   let q = query(
-    collection(db, "devices"),
-    orderBy("lastSeen", "desc"),
+    collection(db, "deviceTokens"),
+    orderBy("updatedAt", "desc"),
     limit(limitCount)
   );
 
   if (page > 1 && lastVisibleDoc) {
     q = query(
-      collection(db, "devices"),
-      orderBy("lastSeen", "desc"),
+      collection(db, "deviceTokens"),
+      orderBy("updatedAt", "desc"),
       startAfter(lastVisibleDoc),
       limit(limitCount)
     );
@@ -371,8 +371,8 @@ export default function Notifications() {
         {p === "android"
           ? "🤖"
           : p === "ios"
-          ? ""
-          : "🌐"}{" "}
+            ? ""
+            : "🌐"}{" "}
         {p}
       </span>
     );
@@ -439,12 +439,8 @@ export default function Notifications() {
   // ── Render ────────────────────────────────────────────────────────────────
 
   return (
-    <div className="page-wrapper">
-
-      <div
-        className="page-header"
-        style={{ marginBottom: "32px" }}
-      >
+    <div className="page-wrapper animate-fade-in">
+      <div className="page-header" style={{ marginBottom: "32px" }}>
         <div
           style={{
             display: "flex",
@@ -469,434 +465,115 @@ export default function Notifications() {
           </div>
 
           <div>
-            <h1
-              style={{
-                fontSize: "22px",
-                fontWeight: 700,
-                color:
-                  "var(--color-text-primary)",
-              }}
-            >
+            <h1 style={{ fontSize: "22px", fontWeight: 700, color: "var(--color-text-primary)" }}>
               Push Notifications
             </h1>
-
-            <p
-              style={{
-                fontSize: "13px",
-                color:
-                  "var(--color-text-secondary)",
-                marginTop: "2px",
-              }}
-            >
-              Send notifications to registered
-              devices via FCM
+            <p style={{ fontSize: "13px", color: "var(--color-text-secondary)", marginTop: "2px" }}>
+              Send notifications to registered devices via FCM
             </p>
           </div>
         </div>
       </div>
 
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns:
-            "minmax(380px, 480px) 1fr",
-          gap: "24px",
-          alignItems: "start",
-        }}
-      >
-
+      <div className="notif-grid" style={{ display: "grid", gridTemplateColumns: "minmax(380px, 480px) 1fr", gap: "24px", alignItems: "start" }}>
         {/* ── Create Notification ─────────────────────────────────────── */}
-
-        <div
-          className="card"
-          style={{
-            padding: "24px",
-            background:
-              "var(--color-surface)",
-          }}
-        >
-
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "10px",
-              marginBottom: "24px",
-              paddingBottom: "16px",
-              borderBottom:
-                "1px solid var(--color-border)",
-            }}
-          >
+        <div className="card" style={{ padding: "24px", background: "var(--color-surface)" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "24px", paddingBottom: "16px", borderBottom: "1px solid var(--color-border)" }}>
             <BellIcon />
 
-            <h3
-              style={{
-                fontSize: "15px",
-                fontWeight: 600,
-                color:
-                  "var(--color-text-primary)",
-              }}
-            >
+            <h3 style={{ fontSize: "15px", fontWeight: 600, color: "var(--color-text-primary)" }}>
               Create Notification
             </h3>
           </div>
 
           {sendStatus && (
-            <div
-              style={{
-                marginBottom: "16px",
-                padding: "10px 14px",
-                borderRadius:
-                  "var(--radius-sm)",
-                background:
-                  sendStatus.type ===
-                  "success"
-                    ? "#14532d22"
-                    : "#450a0a22",
-                border: `1px solid ${
-                  sendStatus.type ===
-                  "success"
-                    ? "#166534"
-                    : "#991b1b"
-                }`,
-                color:
-                  sendStatus.type ===
-                  "success"
-                    ? "#4ade80"
-                    : "#f87171",
-                fontSize: "13px",
-                display: "flex",
-                alignItems: "center",
-                gap: "8px",
-              }}
-            >
-              {sendStatus.type ===
-              "success" ? (
-                <CheckIcon />
-              ) : (
-                "⚠️"
-              )}
-
+            <div style={{
+              marginBottom: "16px", padding: "10px 14px", borderRadius: "var(--radius-sm)",
+              background: sendStatus.type === "success" ? "rgba(34,197,94,0.08)" : "rgba(239,68,68,0.08)",
+              border: `1px solid ${sendStatus.type === "success" ? "rgba(34,197,94,0.2)" : "rgba(239,68,68,0.2)"}`,
+              color: sendStatus.type === "success" ? "#4ade80" : "#f87171",
+              fontSize: "13px", display: "flex", alignItems: "center", gap: "8px",
+            }}>
+              {sendStatus.type === "success" ? <CheckIcon /> : "⚠️"}
               {sendStatus.msg}
             </div>
           )}
 
-          <form
-            onSubmit={handleSend}
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              gap: "18px",
-            }}
-          >
-
+          <form onSubmit={handleSend} style={{ display: "flex", flexDirection: "column", gap: "18px" }}>
             {/* Title */}
-
             <div>
-              <label
-                className="form-label"
-                style={{
-                  marginBottom: "6px",
-                  fontSize: "13px",
-                }}
-              >
-                <span
-                  style={{
-                    color:
-                      "var(--color-danger)",
-                  }}
-                >
-                  *
-                </span>{" "}
-                Title
+              <label className="form-label" style={{ marginBottom: "6px" }}>
+                <span style={{ color: "var(--color-danger)" }}>*</span> Title
               </label>
-
-              <input
-                id="notif-title"
-                type="text"
-                className="input"
-                placeholder="e.g. New Live Stream"
-                value={title}
-                onChange={(e) =>
-                  setTitle(e.target.value)
-                }
-                required
-                style={{
-                  background:
-                    "var(--color-bg)",
-                }}
-              />
+              <input id="notif-title" type="text" className="input" placeholder="e.g. New Live Stream" value={title} onChange={(e) => setTitle(e.target.value)} required />
             </div>
 
             {/* Message */}
-
             <div>
-              <label
-                className="form-label"
-                style={{
-                  marginBottom: "6px",
-                  fontSize: "13px",
-                }}
-              >
-                <span
-                  style={{
-                    color:
-                      "var(--color-danger)",
-                  }}
-                >
-                  *
-                </span>{" "}
-                Message
+              <label className="form-label" style={{ marginBottom: "6px" }}>
+                <span style={{ color: "var(--color-danger)" }}>*</span> Message
               </label>
-
-              <textarea
-                id="notif-body"
-                className="input"
-                rows="3"
-                placeholder="A new cricket stream is now available."
-                value={body}
-                onChange={(e) =>
-                  setBody(e.target.value)
-                }
-                required
-                style={{
-                  resize: "vertical",
-                  background:
-                    "var(--color-bg)",
-                }}
-              />
+              <textarea id="notif-body" className="input" rows="3" placeholder="A new cricket stream is now available." value={body} onChange={(e) => setBody(e.target.value)} required style={{ resize: "vertical" }} />
             </div>
 
             {/* Send To */}
-
             <div>
-              <label
-                className="form-label"
-                style={{
-                  marginBottom: "8px",
-                  fontSize: "13px",
-                }}
-              >
-                Send to
-              </label>
-
-              <div
-                style={{
-                  display: "inline-flex",
-                  background:
-                    "var(--color-bg)",
-                  border:
-                    "1px solid var(--color-border)",
-                  borderRadius:
-                    "var(--radius-sm)",
-                  overflow: "hidden",
-                }}
-              >
+              <label className="form-label" style={{ marginBottom: "8px" }}>Send to</label>
+              <div style={{ display: "inline-flex", background: "var(--color-bg)", border: "1px solid var(--color-border)", borderRadius: "var(--radius-sm)", overflow: "hidden" }}>
                 {[
-                  {
-                    key: "all",
-                    label: "All devices",
-                  },
-                  {
-                    key: "topic",
-                    label: "Topic",
-                  },
-                  {
-                    key: "specific",
-                    label: "Specific",
-                  },
-                ].map(
-                  ({ key, label }, idx, arr) => (
-                    <button
-                      key={key}
-                      type="button"
-                      onClick={() =>
-                        setSendTo(key)
-                      }
-                      style={{
-                        padding:
-                          "8px 14px",
-                        fontSize: "13px",
-                        cursor: "pointer",
-                        background:
-                          sendTo === key
-                            ? "var(--color-primary)"
-                            : "transparent",
-                        color:
-                          sendTo === key
-                            ? "#fff"
-                            : "var(--color-text-secondary)",
-                        borderRight:
-                          idx <
-                          arr.length - 1
-                            ? "1px solid var(--color-border)"
-                            : "none",
-                      }}
-                    >
-                      {label}
-                    </button>
-                  )
-                )}
+                  { key: "all", label: "All devices" },
+                  { key: "topic", label: "Topic" },
+                  { key: "specific", label: "Specific" },
+                ].map(({ key, label }, idx, arr) => (
+                  <button key={key} type="button" onClick={() => setSendTo(key)}
+                    style={{
+                      padding: "8px 14px", fontSize: "13px", cursor: "pointer",
+                      background: sendTo === key ? "var(--color-primary)" : "transparent",
+                      color: sendTo === key ? "#fff" : "var(--color-text-secondary)",
+                      borderRight: idx < arr.length - 1 ? "1px solid var(--color-border)" : "none",
+                    }}>
+                    {label}
+                  </button>
+                ))}
               </div>
             </div>
 
             {/* Topic */}
-
             {sendTo === "topic" && (
-              <div>
-                <label
-                  className="form-label"
-                  style={{
-                    marginBottom: "6px",
-                    fontSize: "13px",
-                  }}
-                >
-                  <span
-                    style={{
-                      color:
-                        "var(--color-danger)",
-                    }}
-                  >
-                    *
-                  </span>{" "}
-                  FCM Topic
+              <div className="animate-fade-in">
+                <label className="form-label" style={{ marginBottom: "6px" }}>
+                  <span style={{ color: "var(--color-danger)" }}>*</span> FCM Topic
                 </label>
-
-                <input
-                  id="notif-topic"
-                  type="text"
-                  className="input"
-                  placeholder="e.g. cricket, live_streams"
-                  value={topic}
-                  onChange={(e) =>
-                    setTopic(e.target.value)
-                  }
-                  style={{
-                    background:
-                      "var(--color-bg)",
-                    marginBottom: "4px",
-                  }}
-                />
-
-                <div
-                  style={{
-                    fontSize: "12px",
-                    color:
-                      "var(--color-text-secondary)",
-                  }}
-                >
-                  Devices subscribed to this
-                  topic will receive the
-                  notification.
+                <input id="notif-topic" type="text" className="input" placeholder="e.g. cricket, live_streams" value={topic} onChange={(e) => setTopic(e.target.value)} style={{ marginBottom: "4px" }} />
+                <div style={{ fontSize: "12px", color: "var(--color-text-secondary)" }}>
+                  Devices subscribed to this topic will receive the notification.
                 </div>
               </div>
             )}
 
             {/* Specific Devices */}
-
             {sendTo === "specific" && (
-              <div>
-                <label
-                  className="form-label"
-                  style={{
-                    marginBottom: "6px",
-                    fontSize: "13px",
-                  }}
-                >
-                  <span
-                    style={{
-                      color:
-                        "var(--color-danger)",
-                    }}
-                  >
-                    *
-                  </span>{" "}
-                  Select Devices
+              <div className="animate-fade-in">
+                <label className="form-label" style={{ marginBottom: "6px" }}>
+                  <span style={{ color: "var(--color-danger)" }}>*</span> Select Devices
                 </label>
-
                 {devicesLoading ? (
-                  <div
-                    style={{
-                      fontSize: "13px",
-                      color:
-                        "var(--color-text-muted)",
-                    }}
-                  >
-                    Loading devices…
-                  </div>
-                ) : devices.length ===
-                  0 ? (
-                  <div
-                    style={{
-                      fontSize: "13px",
-                      color:
-                        "var(--color-text-muted)",
-                    }}
-                  >
-                    No registered devices
-                    found.
-                  </div>
+                  <div style={{ fontSize: "13px", color: "var(--color-text-muted)" }}>Loading devices…</div>
+                ) : devices.length === 0 ? (
+                  <div style={{ fontSize: "13px", color: "var(--color-text-muted)" }}>No registered devices found.</div>
                 ) : (
-                  <div
-                    style={{
-                      maxHeight: "160px",
-                      overflowY: "auto",
-                      border:
-                        "1px solid var(--color-border)",
-                      borderRadius:
-                        "var(--radius-sm)",
-                      background:
-                        "var(--color-bg)",
-                    }}
-                  >
+                  <div style={{ maxHeight: "160px", overflowY: "auto", border: "1px solid var(--color-border)", borderRadius: "var(--radius-sm)", background: "var(--color-bg)" }}>
                     {devices.map((dev) => (
-                      <label
-                        key={
-                          dev.id ??
-                          dev.deviceId
-                        }
+                      <label key={dev.id ?? dev.deviceId}
                         style={{
-                          display: "flex",
-                          alignItems:
-                            "center",
-                          gap: "10px",
-                          padding:
-                            "8px 12px",
-                          cursor: "pointer",
-                          borderBottom:
-                            "1px solid var(--color-border)",
-                          fontSize: "13px",
-                          color:
-                            "var(--color-text-primary)",
-                        }}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={selectedDevices.includes(
-                            dev.id ??
-                              dev.deviceId
-                          )}
+                          display: "flex", alignItems: "center", gap: "10px", padding: "8px 12px", cursor: "pointer",
+                          borderBottom: "1px solid var(--color-border)", fontSize: "13px", color: "var(--color-text-primary)",
+                        }}>
+                        <input type="checkbox" checked={selectedDevices.includes(dev.id ?? dev.deviceId)}
                           onChange={(e) => {
-                            const id =
-                              dev.id ??
-                              dev.deviceId;
-
-                            setSelectedDevices(
-                              (prev) =>
-                                e.target.checked
-                                  ? [
-                                      ...prev,
-                                      id,
-                                    ]
-                                  : prev.filter(
-                                      (d) =>
-                                        d !==
-                                        id
-                                    )
-                            );
-                          }}
-                        />
-
+                            const id = dev.id ?? dev.deviceId;
+                            setSelectedDevices((prev) => e.target.checked ? [...prev, id] : prev.filter((d) => d !== id));
+                          }} />
                         <DeviceIcon />
 
                         <span>
@@ -946,559 +623,123 @@ export default function Notifications() {
             </div>
 
             {/* Open Screen */}
-
             <div>
-              <label
-                className="form-label"
-                style={{
-                  marginBottom: "6px",
-                  fontSize: "13px",
-                }}
-              >
-                Open Screen
-              </label>
-
-              <input
-                id="notif-screen"
-                type="text"
-                className="input"
-                placeholder="e.g. home, videos, category (optional)"
-                value={openScreen}
-                onChange={(e) =>
-                  setOpenScreen(e.target.value)
-                }
-                style={{
-                  background:
-                    "var(--color-bg)",
-                }}
-              />
+              <label className="form-label" style={{ marginBottom: "6px" }}>Open Screen</label>
+              <input id="notif-screen" type="text" className="input" placeholder="e.g. home, videos, category (optional)" value={openScreen} onChange={(e) => setOpenScreen(e.target.value)} />
             </div>
 
             {/* Submit */}
-
-            <div style={{ marginTop: "4px" }}>
+            <div style={{ marginTop: "12px", paddingTop: "20px", borderTop: "1px solid var(--color-border)", display: "flex", justifyContent: "flex-end" }}>
               <button
                 id="send-notification-btn"
                 type="submit"
                 className="btn btn-primary"
-                disabled={
-                  sending ||
-                  !title.trim() ||
-                  !body.trim() ||
-                  (sendTo === "topic" &&
-                    !topic.trim()) ||
-                  (sendTo === "specific" &&
-                    selectedDevices.length ===
-                      0)
-                }
-                style={{
-                  padding: "10px 20px",
-                  borderRadius:
-                    "var(--radius-sm)",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "8px",
-                  opacity: sending
-                    ? 0.7
-                    : 1,
-                  cursor: sending
-                    ? "wait"
-                    : "pointer",
-                }}
+                disabled={sending || !title.trim() || !body.trim() || (sendTo === "topic" && !topic.trim()) || (sendTo === "specific" && selectedDevices.length === 0)}
+                style={{ width: "100%", justifyContent: "center", padding: "10px" }}
               >
-                <SendIcon />
-
-                {sending
-                  ? "Sending…"
-                  : "Send Notification"}
+                {sending ? (
+                  <span style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="spin">
+                      <path d="M21 12a9 9 0 1 1-6.219-8.56"/>
+                    </svg>
+                    Sending…
+                  </span>
+                ) : (
+                  <span style={{ display: "flex", alignItems: "center", gap: "8px" }}><SendIcon /> Send Notification</span>
+                )}
               </button>
             </div>
           </form>
         </div>
 
         {/* ── Registered Devices ───────────────────────────────────────── */}
-
-        <div
-          className="card"
-          style={{
-            padding: 0,
-            overflow: "hidden",
-            background:
-              "var(--color-surface)",
-          }}
-        >
-          <div
-            style={{
-              padding: "20px 24px 16px",
-              borderBottom:
-                "1px solid var(--color-border)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent:
-                "space-between",
-            }}
-          >
+        <div className="card" style={{ padding: 0, overflow: "hidden", background: "var(--color-surface)", display: "flex", flexDirection: "column" }}>
+          <div style={{ padding: "20px 24px", borderBottom: "1px solid var(--color-border)", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
             <div>
-              <h3
-                style={{
-                  fontSize: "15px",
-                  fontWeight: 600,
-                  color:
-                    "var(--color-text-primary)",
-                }}
-              >
-                Registered Devices
-              </h3>
-
-              {devicesTotal > 0 && (
-                <p
-                  style={{
-                    fontSize: "12px",
-                    color:
-                      "var(--color-text-muted)",
-                    marginTop: "2px",
-                  }}
-                >
-                  {devicesTotal.toLocaleString()}{" "}
-                  total
-                </p>
-              )}
+              <h3 style={{ fontSize: "15px", fontWeight: 600, color: "var(--color-text-primary)" }}>Registered Devices</h3>
+              {devicesTotal > 0 && <p style={{ fontSize: "12px", color: "var(--color-text-muted)", marginTop: "2px" }}>{devicesTotal.toLocaleString()} total</p>}
             </div>
-
-            <button
-              onClick={loadDevices}
-              disabled={devicesLoading}
-              title="Refresh"
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "6px",
-                padding: "6px 12px",
-                borderRadius:
-                  "var(--radius-sm)",
-                background:
-                  "var(--color-bg)",
-                border:
-                  "1px solid var(--color-border)",
-                color:
-                  "var(--color-text-secondary)",
-                fontSize: "12px",
-                cursor: "pointer",
-              }}
-            >
-              <RefreshIcon />
-              Refresh
+            <button onClick={loadDevices} disabled={devicesLoading} title="Refresh" className="btn btn-outline btn-sm">
+              <RefreshIcon /> Refresh
             </button>
           </div>
 
-          <div
-            className="table-wrap"
-            style={{
-              margin: "16px",
-              border:
-                "1px solid var(--color-border)",
-              borderRadius:
-                "var(--radius-sm)",
-              background:
-                "var(--color-surface)",
-              boxShadow: "none",
-            }}
-          >
+          <div className="table-wrap" style={{ margin: "0", border: "none", borderRadius: 0, boxShadow: "none" }}>
             <div className="table-scroll">
-              <table
-                style={{
-                  minWidth: "500px",
-                }}
-              >
-                <thead
-                  style={{
-                    background:
-                      "var(--color-surface-2)",
-                  }}
-                >
+              <table style={{ minWidth: "500px" }}>
+                <thead>
                   <tr>
-                    {[
-                      "DEVICE ID",
-                      "PLATFORM",
-                      "STATUS",
-                      "LAST SEEN",
-                    ].map((h) => (
-                      <th
-                        key={h}
-                        style={{
-                          padding:
-                            "11px 16px",
-                          color:
-                            "var(--color-text-secondary)",
-                          fontWeight: 600,
-                          borderBottom:
-                            "1px solid var(--color-border)",
-                          fontSize: "11px",
-                          letterSpacing:
-                            "0.05em",
-                          textAlign: "left",
-                        }}
-                      >
-                        {h}
-                      </th>
+                    {["DEVICE ID", "PLATFORM", "STATUS", "LAST SEEN"].map((h) => (
+                      <th key={h} style={{ textAlign: "left" }}>{h}</th>
                     ))}
                   </tr>
                 </thead>
-
                 <tbody>
                   {devicesLoading ? (
                     <tr>
-                      <td
-                        colSpan="4"
-                        style={{
-                          textAlign:
-                            "center",
-                          padding:
-                            "48px 16px",
-                        }}
-                      >
-                        <span
-                          style={{
-                            fontSize: "13px",
-                            color:
-                              "var(--color-text-muted)",
-                          }}
-                        >
-                          Loading devices…
-                        </span>
+                      <td colSpan="4" style={{ textAlign: "center", padding: "48px 16px" }}>
+                        <span style={{ fontSize: "13px", color: "var(--color-text-muted)" }}>Loading devices…</span>
                       </td>
                     </tr>
                   ) : devicesError ? (
                     <tr>
-                      <td
-                        colSpan="4"
-                        style={{
-                          textAlign:
-                            "center",
-                          padding:
-                            "40px 16px",
-                        }}
-                      >
-                        <div
-                          style={{
-                            color:
-                              "#f87171",
-                            fontSize:
-                              "13px",
-                          }}
-                        >
-                          ⚠️ {devicesError}
-                        </div>
-
-                        <button
-                          onClick={
-                            loadDevices
-                          }
-                          style={{
-                            marginTop:
-                              "8px",
-                            fontSize:
-                              "12px",
-                            color:
-                              "var(--color-primary)",
-                            background:
-                              "none",
-                            border: "none",
-                            cursor:
-                              "pointer",
-                          }}
-                        >
-                          Retry
-                        </button>
+                      <td colSpan="4" style={{ textAlign: "center", padding: "40px 16px" }}>
+                        <div style={{ color: "#f87171", fontSize: "13px" }}>⚠️ {devicesError}</div>
+                        <button onClick={loadDevices} style={{ marginTop: "8px", fontSize: "12px", color: "var(--color-primary)", background: "none", border: "none", cursor: "pointer" }}>Retry</button>
                       </td>
                     </tr>
-                  ) : devices.length ===
-                    0 ? (
+                  ) : devices.length === 0 ? (
                     <tr>
-                      <td
-                        colSpan="4"
-                        style={{
-                          textAlign:
-                            "center",
-                          padding:
-                            "48px 16px",
-                          color:
-                            "var(--color-text-muted)",
-                          fontSize:
-                            "13px",
-                        }}
-                      >
-                        No registered devices
-                        yet.
+                      <td colSpan="4" style={{ textAlign: "center", padding: "48px 16px", color: "var(--color-text-muted)", fontSize: "13px" }}>
+                        No registered devices yet.
                       </td>
                     </tr>
                   ) : (
-                    devices.map(
-                      (dev, idx) => (
-                        <tr
-                          key={
-                            dev.id ??
-                            dev.deviceId ??
-                            idx
-                          }
-                          style={{
-                            borderBottom:
-                              "1px solid var(--color-border)",
-                          }}
-                        >
-                          <td
-                            style={{
-                              padding:
-                                "12px 16px",
-                              fontSize:
-                                "13px",
-                              color:
-                                "var(--color-text-primary)",
-                              fontFamily:
-                                "monospace",
-                            }}
-                          >
-                            <div
-                              style={{
-                                display:
-                                  "flex",
-                                alignItems:
-                                  "center",
-                                gap: "6px",
-                              }}
-                            >
-                              <DeviceIcon />
-
-                              <span
-                                style={{
-                                  maxWidth:
-                                    "180px",
-                                  overflow:
-                                    "hidden",
-                                  textOverflow:
-                                    "ellipsis",
-                                  whiteSpace:
-                                    "nowrap",
-                                  display:
-                                    "block",
-                                }}
-                              >
-                                {dev.deviceId ??
-                                  dev.id ??
-                                  "—"}
-                              </span>
-                            </div>
-                          </td>
-
-                          <td
-                            style={{
-                              padding:
-                                "12px 16px",
-                            }}
-                          >
-                            <PlatformBadge
-                              platform={
-                                dev.platform
-                              }
-                            />
-                          </td>
-
-                          <td
-                            style={{
-                              padding:
-                                "12px 16px",
-                            }}
-                          >
-                            <StatusDot
-                              active={
-                                dev.active ??
-                                dev.isActive ??
-                                true
-                              }
-                            />
-                          </td>
-
-                          <td
-                            style={{
-                              padding:
-                                "12px 16px",
-                              fontSize:
-                                "12px",
-                              color:
-                                "var(--color-text-muted)",
-                            }}
-                          >
-                            {timeAgo(
-                              dev.updatedAt ??
-                                dev.lastSeen ??
-                                dev.createdAt
-                            )}
-                          </td>
-                        </tr>
-                      )
-                    )
+                    devices.map((dev, idx) => (
+                      <tr key={dev.id ?? dev.deviceId ?? idx}>
+                        <td>
+                          <div style={{ display: "flex", alignItems: "center", gap: "8px", fontFamily: "monospace", fontSize: "13px", color: "var(--color-text-primary)" }}>
+                            <DeviceIcon />
+                            <span style={{ maxWidth: "160px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                              {dev.deviceId ?? dev.id ?? "—"}
+                            </span>
+                          </div>
+                        </td>
+                        <td>
+                          <PlatformBadge platform={dev.platform} />
+                        </td>
+                        <td>
+                          <StatusDot active={dev.active ?? dev.isActive ?? true} />
+                        </td>
+                        <td style={{ fontSize: "13px", color: "var(--color-text-muted)" }}>
+                          {timeAgo(dev.updatedAt ?? dev.lastSeen ?? dev.createdAt)}
+                        </td>
+                      </tr>
+                    ))
                   )}
                 </tbody>
               </table>
             </div>
+          </div>
 
-            {/* Pagination */}
-
-            <div
-              style={{
-                padding: "12px 16px",
-                display: "flex",
-                alignItems:
-                  "center",
-                justifyContent:
-                  "space-between",
-                flexWrap: "wrap",
-                gap: "8px",
-                borderTop:
-                  "1px solid var(--color-border)",
-                background:
-                  "var(--color-surface)",
-              }}
-            >
-              <div
-                style={{
-                  display: "flex",
-                  alignItems:
-                    "center",
-                  gap: "4px",
-                }}
-              >
-                <button
-                  onClick={() =>
-                    setDevicesPage(
-                      (p) =>
-                        Math.max(1, p - 1)
-                    )
-                  }
-                  disabled={
-                    devicesPage === 1
-                  }
-                  style={{
-                    padding:
-                      "4px 8px",
-                    background: "none",
-                    border: "none",
-                    cursor:
-                      devicesPage === 1
-                        ? "not-allowed"
-                        : "pointer",
-                  }}
-                >
-                  &lt;
-                </button>
-
-                {renderPageButtons().map(
-                  (p, i) =>
-                    p === "..." ? (
-                      <span
-                        key={`e${i}`}
-                        style={{
-                          padding:
-                            "4px",
-                          color:
-                            "var(--color-text-muted)",
-                        }}
-                      >
-                        …
-                      </span>
-                    ) : (
-                      <button
-                        key={p}
-                        onClick={() =>
-                          setDevicesPage(p)
-                        }
-                        style={{
-                          width: "28px",
-                          height: "28px",
-                          borderRadius:
-                            "4px",
-                          background:
-                            devicesPage ===
-                            p
-                              ? "var(--color-primary)"
-                              : "transparent",
-                          color:
-                            devicesPage ===
-                            p
-                              ? "#fff"
-                              : "var(--color-text-secondary)",
-                          border: "none",
-                          cursor:
-                            "pointer",
-                        }}
-                      >
-                        {p}
-                      </button>
-                    )
-                )}
-
-                <button
-                  onClick={() =>
-                    setDevicesPage(
-                      (p) =>
-                        Math.min(
-                          totalPages,
-                          p + 1
-                        )
-                    )
-                  }
-                  disabled={
-                    devicesPage ===
-                    totalPages
-                  }
-                  style={{
-                    padding:
-                      "4px 8px",
-                    background: "none",
-                    border: "none",
-                    cursor:
-                      devicesPage ===
-                      totalPages
-                        ? "not-allowed"
-                        : "pointer",
-                  }}
-                >
-                  &gt;
-                </button>
-              </div>
-
-              <select
-                value={devicesLimit}
-                onChange={(e) => {
-                  setDevicesLimit(
-                    Number(e.target.value)
-                  );
-                  setDevicesPage(1);
-                }}
-                style={{
-                  padding: "4px 8px",
-                  background:
-                    "var(--color-bg)",
-                  border:
-                    "1px solid var(--color-border)",
-                  borderRadius: "4px",
-                  color:
-                    "var(--color-text-primary)",
-                  fontSize: "13px",
-                }}
-              >
-                {[6, 10, 20, 50, 100].map(
-                  (n) => (
-                    <option
-                      key={n}
-                      value={n}
-                    >
-                      {n} / page
-                    </option>
-                  )
-                )}
-              </select>
+          {/* Pagination */}
+          <div style={{ padding: "12px 24px", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "12px", borderTop: "1px solid var(--color-border)", background: "var(--color-surface)", marginTop: "auto" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+              <button onClick={() => setDevicesPage((p) => Math.max(1, p - 1))} disabled={devicesPage === 1} className="btn btn-outline btn-sm" style={{ padding: "4px 8px" }}>&lt;</button>
+              {renderPageButtons().map((p, i) =>
+                p === "..." ? (
+                  <span key={`e${i}`} style={{ padding: "4px", color: "var(--color-text-muted)" }}>…</span>
+                ) : (
+                  <button key={p} onClick={() => setDevicesPage(p)} className={devicesPage === p ? "btn btn-primary btn-sm" : "btn btn-outline btn-sm"} style={{ padding: "4px 10px", minWidth: "30px" }}>
+                    {p}
+                  </button>
+                )
+              )}
+              <button onClick={() => setDevicesPage((p) => Math.min(totalPages, p + 1))} disabled={devicesPage === totalPages} className="btn btn-outline btn-sm" style={{ padding: "4px 8px" }}>&gt;</button>
             </div>
+            <select value={devicesLimit} onChange={(e) => { setDevicesLimit(Number(e.target.value)); setDevicesPage(1); }} className="input" style={{ width: "auto", padding: "6px 10px", minHeight: "32px", fontSize: "13px" }}>
+              {[6, 10, 20, 50, 100].map((n) => <option key={n} value={n}>{n} / page</option>)}
+            </select>
           </div>
         </div>
       </div>

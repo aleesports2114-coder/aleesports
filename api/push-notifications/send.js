@@ -121,7 +121,7 @@ export default async function handler(req, res) {
     } else {
       // Resolve tokens from Firestore
       const db = getFirestore(getClientApp());
-      const snapshot = await getDocs(collection(db, "devices"));
+      const snapshot = await getDocs(collection(db, "deviceTokens"));
 
       if (snapshot.empty) {
         return res.status(200).json({
