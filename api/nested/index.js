@@ -3,8 +3,10 @@ import {
   getFirestore,
   collection,
   getDocs,
+  getDoc,
   addDoc,
   updateDoc,
+  setDoc,
   doc,
   query,
   where,
@@ -242,6 +244,43 @@ async function handlePost(req, res) {
   const app = getFirebaseApp();
   const db  = getFirestore(app);
 
+  // ── Case 0: Flutter device-token registration { token, deviceId, platform } ─
+  if (
+    !Array.isArray(body) &&
+    (body.token !== undefined || body.deviceId !== undefined || body.platform !== undefined) &&
+    !body.category_name && !body.subcategories && !body.type
+  ) {
+    const { token, deviceId, platform } = body;
+
+    // Validate required fields
+    if (!token)    return res.status(400).json({ success: false, message: "token is required" });
+    if (!deviceId) return res.status(400).json({ success: false, message: "deviceId is required" });
+    if (!platform) return res.status(400).json({ success: false, message: "platform is required" });
+
+    const docRef  = doc(db, "deviceTokens", deviceId);
+    const docSnap = await getDoc(docRef);
+    const isNew   = !docSnap.exists();
+
+    // Build the write payload — always update token/platform/updatedAt;
+    // only set createdAt when creating a new document.
+    const writeData = {
+      token,
+      deviceId,
+      platform,
+      updatedAt: serverTimestamp(),
+      ...(isNew ? { createdAt: serverTimestamp() } : {}),
+    };
+
+    // merge: true means existing fields not listed here won't be deleted
+    await setDoc(docRef, writeData, { merge: true });
+
+    return res.status(200).json({
+      success: true,
+      message: "Device token registered successfully",
+      data: { token, deviceId, platform },
+    });
+  }
+
   // ── Case A: Array or wrapper object (videos/categories array) ────────────
   let itemsToProcess = null;
   if (Array.isArray(body)) {
@@ -351,6 +390,27 @@ async function handleGet(req, res) {
   const app = getFirebaseApp();
   const db  = getFirestore(app);
 
+  // ── ?type=tokens → return real device tokens from Firestore ─────────────
+  if (req.query?.type === "tokens") {
+    const tokensSnap = await getDocs(collection(db, "deviceTokens"));
+    const tokens = tokensSnap.docs.map((d) => {
+      const data = d.data();
+      return {
+        token:     data.token,
+        deviceId:  data.deviceId,
+        platform:  data.platform,
+        createdAt: data.createdAt ?? null,
+        updatedAt: data.updatedAt ?? null,
+      };
+    });
+
+    return res.status(200).json({
+      success: true,
+      data: tokens,
+    });
+  }
+
+  // ── Default: return nested content (categories → subcategories → videos) ──
   const [catSnap, subSnap, vidSnap] = await Promise.all([
     getDocs(collection(db, "categories")),
     getDocs(collection(db, "subCategories")),
