@@ -149,6 +149,13 @@ export default function Dashboard() {
     }
   };
 
+  // ── Format timestamp ──────────────────────────────────────────────────────
+  const fmtDate = (ts) => {
+    if (!ts) return '—';
+    const d = ts.toDate ? ts.toDate() : new Date(ts);
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  };
+
   // ── Form Fields ───────────────────────────────────────────────────────────
   const renderFormFields = () => (
     <>
@@ -306,65 +313,94 @@ export default function Dashboard() {
             No categories found.
           </div>
         ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {latestCategories
-              .filter(cat => (cat.name || '').toLowerCase().includes(searchQuery.toLowerCase()))
-              .map(cat => (
-                <div key={cat.id} style={{
-                  display: 'flex', alignItems: 'center', gap: 14,
-                  padding: '12px 16px',
-                  background: 'rgba(255,255,255,0.02)',
-                  border: '1px solid var(--color-border-light)',
-                  borderRadius: 12,
-                  transition: 'background 0.2s',
-                  cursor: 'pointer'
-                }}
-                onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(255,255,255,0.04)'}
-                onMouseLeave={(e) => e.currentTarget.style.background = 'rgba(255,255,255,0.02)'}
-                onClick={() => navigate('/category')}
-                >
-                  {cat.imageUrl ? (
-                    <img src={cat.imageUrl} alt="" style={{ width: 40, height: 40, borderRadius: 8, objectFit: 'cover' }} />
-                  ) : (
-                    <div style={{ width: 40, height: 40, borderRadius: 8, background: 'var(--color-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--color-text-muted)" strokeWidth="2" strokeLinecap="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-                    </div>
-                  )}
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--color-text-primary)' }}>{cat.name}</div>
-                    <div style={{ fontSize: 12, color: 'var(--color-text-muted)', marginTop: 2 }}>Order: {cat.order ?? '-'}</div>
-                  </div>
-                  <div style={{ display: 'flex', gap: 6 }}>
-                    <button
-                      className="btn btn-outline btn-sm"
-                      onClick={(e) => openEdit(cat, e)}
-                      title="Edit"
-                      style={{ padding: '5px 10px' }}
-                    >
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
-                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
-                      </svg>
-                    </button>
-                    <button
-                      className="btn btn-sm"
-                      style={{ padding: '5px 10px', background: 'rgba(239,68,68,0.1)', color: '#f87171', border: '1px solid rgba(239,68,68,0.2)' }}
-                      onClick={(e) => { e.stopPropagation(); setDeleteItem(cat); setDeleteOpen(true); }}
-                      title="Delete"
-                    >
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                        <polyline points="3 6 5 6 21 6"/>
-                        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
-                        <path d="M10 11v6M14 11v6"/>
-                        <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
-                      </svg>
-                    </button>
-                  </div>
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--color-text-muted)" strokeWidth="2" strokeLinecap="round" style={{ marginLeft: 6 }}>
-                    <polyline points="9 18 15 12 9 6" />
-                  </svg>
-                </div>
-            ))}
+          <div className="table-wrap">
+            <div className="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th style={{ width: 44 }}>#</th>
+                    <th>Name</th>
+                    <th>Description</th>
+                    <th>Created</th>
+                    <th>Status</th>
+                    <th style={{ textAlign: 'right' }}>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {latestCategories
+                    .filter(cat => (cat.name || '').toLowerCase().includes(searchQuery.toLowerCase()))
+                    .map((item, idx) => (
+                      <tr key={item.id}>
+                        <td style={{ color: 'var(--color-text-muted)', fontSize: 12 }}>{idx + 1}</td>
+                        <td>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                            {item.imageUrl ? (
+                              <img
+                                src={item.imageUrl}
+                                alt={item.name}
+                                style={{ width: 34, height: 34, borderRadius: 8, objectFit: 'cover', flexShrink: 0 }}
+                                onError={e => { e.target.style.display = 'none'; }}
+                              />
+                            ) : (
+                              <div style={{
+                                width: 34, height: 34, borderRadius: 8, flexShrink: 0,
+                                background: 'linear-gradient(135deg, rgba(99,102,241,0.25) 0%, rgba(124,58,237,0.2) 100%)',
+                                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                color: '#A5B4FC', fontWeight: 700, fontSize: 13,
+                                border: '1px solid rgba(99,102,241,0.2)',
+                              }}>
+                                {item.name.charAt(0).toUpperCase()}
+                              </div>
+                            )}
+                            <span style={{ fontWeight: 600, fontSize: 13.5 }}>{item.name}</span>
+                          </div>
+                        </td>
+                        <td style={{ color: 'var(--color-text-muted)', maxWidth: 260, fontSize: 13 }}>
+                          <span style={{ display: '-webkit-box', WebkitLineClamp: 1, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                            {item.description}
+                          </span>
+                        </td>
+                        <td style={{ color: 'var(--color-text-muted)', whiteSpace: 'nowrap', fontSize: 13 }}>
+                          {fmtDate(item.createdAt)}
+                        </td>
+                        <td>
+                          <span className={`badge ${item.status === 'Active' ? 'badge-success' : 'badge-warning'}`}>
+                            {item.status || 'Active'}
+                          </span>
+                        </td>
+                        <td>
+                          <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
+                            <button
+                              className="btn btn-outline btn-sm"
+                              onClick={(e) => openEdit(item, e)}
+                              title="Edit"
+                              style={{ padding: '5px 10px' }}
+                            >
+                              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                              </svg>
+                            </button>
+                            <button
+                              className="btn btn-sm"
+                              style={{ padding: '5px 10px', background: 'rgba(239,68,68,0.1)', color: '#f87171', border: '1px solid rgba(239,68,68,0.2)' }}
+                              onClick={(e) => { e.stopPropagation(); setDeleteItem(item); setDeleteOpen(true); }}
+                              title="Delete"
+                            >
+                              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                                <polyline points="3 6 5 6 21 6"/>
+                                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+                                <path d="M10 11v6M14 11v6"/>
+                                <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+                              </svg>
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
             {latestCategories.filter(cat => (cat.name || '').toLowerCase().includes(searchQuery.toLowerCase())).length === 0 && (
                 <div style={{ textAlign: 'center', padding: '20px 0', color: 'var(--color-text-muted)', fontSize: 13 }}>
                   No categories match your search.
