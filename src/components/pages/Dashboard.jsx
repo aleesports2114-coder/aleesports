@@ -1,7 +1,9 @@
 import { useState, useEffect } from 'react';
-import { collection, getCountFromServer, query, orderBy, limit, getDocs } from 'firebase/firestore';
+import { collection, getCountFromServer, query, orderBy, limit, getDocs, updateDoc, deleteDoc, doc } from 'firebase/firestore';
 import { useNavigate } from 'react-router-dom';
 import { db } from '../../firebase';
+import Modal from '../common/Modal';
+import ConfirmDelete from '../common/ConfirmDelete';
 
 // ── Skeleton ─────────────────────────────────────────────────────────────────
 const StatSkeleton = () => (
@@ -67,33 +69,123 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
 
-  useEffect(() => {
-    async function fetchCounts() {
-      try {
-        const [catSnap, subSnap, vidSnap] = await Promise.all([
-          getCountFromServer(collection(db, 'categories')),
-          getCountFromServer(collection(db, 'subCategories')),
-          getCountFromServer(collection(db, 'videos')),
-        ]);
-        setCounts({
-          categories:    catSnap.data().count,
-          subCategories: subSnap.data().count,
-          videos:        vidSnap.data().count,
-        });
+  // CRUD State for Categories
+  const [editOpen, setEditOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [editItem, setEditItem] = useState(null);
+  const [deleteItem, setDeleteItem] = useState(null);
+  const [form, setForm] = useState({ name: '', imageUrl: '', description: '' });
+  const [saving, setSaving] = useState(false);
 
-        // Fetch latest 5 categories
-        const q = query(collection(db, 'categories'), orderBy('createdAt', 'desc'), limit(5));
-        const latestSnap = await getDocs(q);
-        const cats = latestSnap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-        setLatestCategories(cats);
-      } catch (err) {
-        console.error('Fetch error:', err);
-      } finally {
-        setLoading(false);
-      }
+  const fetchData = async () => {
+    try {
+      const [catSnap, subSnap, vidSnap] = await Promise.all([
+        getCountFromServer(collection(db, 'categories')),
+        getCountFromServer(collection(db, 'subCategories')),
+        getCountFromServer(collection(db, 'videos')),
+      ]);
+      setCounts({
+        categories:    catSnap.data().count,
+        subCategories: subSnap.data().count,
+        videos:        vidSnap.data().count,
+      });
+
+      const q = query(collection(db, 'categories'), orderBy('createdAt', 'desc'), limit(5));
+      const latestSnap = await getDocs(q);
+      const cats = latestSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+      setLatestCategories(cats);
+    } catch (err) {
+      console.error('Fetch error:', err);
+    } finally {
+      setLoading(false);
     }
-    fetchCounts();
-  }, []);
+  };
+
+  useEffect(() => { fetchData(); }, []);
+
+  // ── Open Edit ─────────────────────────────────────────────────────────────
+  const openEdit = (item, e) => {
+    e.stopPropagation();
+    setForm({
+      name:        item.name,
+      imageUrl:    item.imageUrl || '',
+      description: item.description === '—' ? '' : (item.description || ''),
+    });
+    setEditItem(item);
+    setEditOpen(true);
+  };
+
+  // ── Save Edit ─────────────────────────────────────────────────────────────
+  const handleEdit = async (e) => {
+    e.preventDefault();
+    if (!form.name.trim() || !editItem) return;
+    setSaving(true);
+    try {
+      await updateDoc(doc(db, 'categories', editItem.id), {
+        name:        form.name.trim(),
+        imageUrl:    form.imageUrl.trim(),
+        description: form.description.trim() || '—',
+      });
+      setForm({ name: '', imageUrl: '', description: '' });
+      setEditOpen(false);
+      await fetchData();
+    } catch (err) {
+      console.error('Edit error:', err);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // ── Delete ────────────────────────────────────────────────────────────────
+  const handleDelete = async () => {
+    if (!deleteItem) return;
+    try {
+      await deleteDoc(doc(db, 'categories', deleteItem.id));
+      setDeleteOpen(false);
+      setDeleteItem(null);
+      await fetchData();
+    } catch (err) {
+      console.error('Delete error:', err);
+    }
+  };
+
+  // ── Form Fields ───────────────────────────────────────────────────────────
+  const renderFormFields = () => (
+    <>
+      <div className="form-group">
+        <label className="form-label"><span style={{ color: 'var(--color-danger)' }}>*</span> Name</label>
+        <input
+          className="input"
+          type="text"
+          placeholder="Enter category name"
+          value={form.name}
+          onChange={e => setForm(p => ({ ...p, name: e.target.value }))}
+          required
+        />
+      </div>
+      <div className="form-group">
+        <label className="form-label">Image URL</label>
+        <input
+          className="input"
+          type="url"
+          placeholder="https://example.com/image.png"
+          value={form.imageUrl}
+          onChange={e => setForm(p => ({ ...p, imageUrl: e.target.value }))}
+        />
+      </div>
+      <div className="form-group">
+        <label className="form-label">Description</label>
+        <textarea
+          className="input"
+          rows="4"
+          placeholder="Short description"
+          value={form.description}
+          onChange={e => setForm(p => ({ ...p, description: e.target.value }))}
+          style={{ resize: 'vertical' }}
+        />
+      </div>
+    </>
+  );
 
   const totalItems = counts.categories + counts.subCategories + counts.videos;
 
@@ -242,7 +334,33 @@ export default function Dashboard() {
                     <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--color-text-primary)' }}>{cat.name}</div>
                     <div style={{ fontSize: 12, color: 'var(--color-text-muted)', marginTop: 2 }}>Order: {cat.order ?? '-'}</div>
                   </div>
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--color-text-muted)" strokeWidth="2" strokeLinecap="round">
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    <button
+                      className="btn btn-outline btn-sm"
+                      onClick={(e) => openEdit(cat, e)}
+                      title="Edit"
+                      style={{ padding: '5px 10px' }}
+                    >
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                      </svg>
+                    </button>
+                    <button
+                      className="btn btn-sm"
+                      style={{ padding: '5px 10px', background: 'rgba(239,68,68,0.1)', color: '#f87171', border: '1px solid rgba(239,68,68,0.2)' }}
+                      onClick={(e) => { e.stopPropagation(); setDeleteItem(cat); setDeleteOpen(true); }}
+                      title="Delete"
+                    >
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                        <polyline points="3 6 5 6 21 6"/>
+                        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+                        <path d="M10 11v6M14 11v6"/>
+                        <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+                      </svg>
+                    </button>
+                  </div>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--color-text-muted)" strokeWidth="2" strokeLinecap="round" style={{ marginLeft: 6 }}>
                     <polyline points="9 18 15 12 9 6" />
                   </svg>
                 </div>
@@ -255,6 +373,27 @@ export default function Dashboard() {
           </div>
         )}
       </div>
+
+      {/* Edit Modal */}
+      <Modal isOpen={editOpen} onClose={() => setEditOpen(false)} title="Edit Category">
+        <form onSubmit={handleEdit}>
+          {renderFormFields()}
+          <div className="modal-footer">
+            <button type="button" className="btn btn-outline" onClick={() => setEditOpen(false)}>Cancel</button>
+            <button type="submit" className="btn btn-primary" disabled={saving}>
+              {saving ? 'Saving…' : 'Save Changes'}
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Delete Confirm */}
+      <ConfirmDelete
+        isOpen={deleteOpen}
+        onClose={() => { setDeleteOpen(false); setDeleteItem(null); }}
+        onConfirm={handleDelete}
+        itemName={deleteItem?.name ?? ''}
+      />
 
       <style>{`
         @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
