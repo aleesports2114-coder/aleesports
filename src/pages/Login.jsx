@@ -1,20 +1,16 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { signInWithEmailAndPassword } from 'firebase/auth';
-import { auth } from '../firebase';
 
 // ── Login Loading Overlay ─────────────────────────────────────────────────────
 function LoginLoading() {
   return (
     <div style={{
       position: 'fixed', inset: 0, zIndex: 9999,
-      background: 'var(--color-bg, #0B0F1A)',
+      background: '#0B0F1A',
       display: 'flex', flexDirection: 'column',
       alignItems: 'center', justifyContent: 'center',
       gap: 28,
-      animation: 'loginFadeIn 0.3s ease',
     }}>
-      {/* Logo */}
       <div style={{
         display: 'flex', alignItems: 'center', gap: 14,
         animation: 'loginFadeUp 0.5s ease',
@@ -31,23 +27,14 @@ function LoginLoading() {
         </div>
         <span style={{
           fontSize: 28, fontWeight: 800, letterSpacing: '-0.5px',
-          background: 'linear-gradient(135deg, #F8FAFC 30%, #94A3B8 100%)',
-          WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
-          backgroundClip: 'text',
+          color: '#F8FAFC',
         }}>
           Task Pilot
         </span>
       </div>
 
-      {/* Progress bar */}
-      <div style={{
-        width: 180,
-        animation: 'loginFadeUp 0.5s ease 0.1s both',
-      }}>
-        <div style={{
-          height: 3, background: 'rgba(255,255,255,0.06)',
-          borderRadius: 99, overflow: 'hidden',
-        }}>
+      <div style={{ width: 180, animation: 'loginFadeUp 0.5s ease 0.1s both' }}>
+        <div style={{ height: 3, background: 'rgba(255,255,255,0.08)', borderRadius: 99, overflow: 'hidden' }}>
           <div style={{
             height: '100%', borderRadius: 99,
             background: 'linear-gradient(90deg, #6366F1, #7C3AED)',
@@ -55,7 +42,7 @@ function LoginLoading() {
           }} />
         </div>
         <p style={{
-          marginTop: 14, fontSize: 13, color: 'var(--color-text-muted, #64748B)',
+          marginTop: 14, fontSize: 13, color: '#64748B',
           textAlign: 'center', fontWeight: 500,
         }}>
           Signing you in…
@@ -63,12 +50,11 @@ function LoginLoading() {
       </div>
 
       <style>{`
-        @keyframes loginFadeIn  { from { opacity:0 } to { opacity:1 } }
-        @keyframes loginFadeUp  { from { opacity:0; transform:translateY(14px) } to { opacity:1; transform:translateY(0) } }
-        @keyframes loginBar     {
-          0%   { width: 0%;   margin-left: 0; }
-          50%  { width: 70%;  margin-left: 0; }
-          100% { width: 0%;   margin-left: 100%; }
+        @keyframes loginFadeUp { from { opacity:0; transform:translateY(14px) } to { opacity:1; transform:translateY(0) } }
+        @keyframes loginBar {
+          0%   { width: 0%;  margin-left: 0; }
+          50%  { width: 70%; margin-left: 0; }
+          100% { width: 0%;  margin-left: 100%; }
         }
       `}</style>
     </div>
@@ -76,26 +62,20 @@ function LoginLoading() {
 }
 
 // ── Login Page ────────────────────────────────────────────────────────────────
-export default function Login({ setUser }) {
+export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loggingIn, setLoggingIn] = useState(false);
-  const [error, setError] = useState('');
   const navigate = useNavigate();
 
-  const handleLogin = async (e) => {
+  const handleLogin = (e) => {
     e.preventDefault();
-    setError('');
     setLoggingIn(true);
-    try {
-      const cred = await signInWithEmailAndPassword(auth, email, password);
-      if (setUser) setUser(cred.user);
-      // Small delay so user sees the loading screen
-      setTimeout(() => navigate('/'), 600);
-    } catch (err) {
-      setLoggingIn(false);
-      setError('Invalid email or password. Please try again.');
-    }
+    // Show loading for 1.5s then navigate
+    setTimeout(() => {
+      localStorage.setItem('taskpilot-auth', 'true');
+      navigate('/');
+    }, 1500);
   };
 
   if (loggingIn) return <LoginLoading />;
@@ -116,20 +96,6 @@ export default function Login({ setUser }) {
           <p style={{ color: 'var(--color-text-secondary)', marginBottom: '40px', fontSize: '16px', lineHeight: 1.6 }}>
             Sign in to keep your tasks, updates, and priorities moving.
           </p>
-
-          {error && (
-            <div style={{
-              background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.25)',
-              borderRadius: 10, padding: '12px 16px', marginBottom: 24,
-              color: '#f87171', fontSize: 13, fontWeight: 500,
-              display: 'flex', alignItems: 'center', gap: 8,
-            }}>
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
-              </svg>
-              {error}
-            </div>
-          )}
 
           <form onSubmit={handleLogin}>
             <div className="form-group" style={{ marginBottom: '24px' }}>
@@ -199,7 +165,6 @@ export default function Login({ setUser }) {
               <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: 'rgba(255,255,255,0.2)' }}></div>
               <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: 'rgba(255,255,255,0.2)' }}></div>
             </div>
-
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div style={{ height: '60px', background: 'rgba(255,255,255,0.08)', borderRadius: '12px', display: 'flex', alignItems: 'center', padding: '0 20px', gap: '16px' }}>
                 <div style={{ width: '24px', height: '24px', borderRadius: '6px', background: '#3b82f6', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>

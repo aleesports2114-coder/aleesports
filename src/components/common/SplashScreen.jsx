@@ -1,9 +1,8 @@
-// App start par dikhne wala splash/loading screen
 export default function SplashScreen() {
   return (
     <div style={{
       position: 'fixed', inset: 0, zIndex: 9999,
-      background: 'var(--color-bg, #0B0F1A)',
+      background: '#0B0F1A',
       display: 'flex', flexDirection: 'column',
       alignItems: 'center', justifyContent: 'center',
       gap: 28,
@@ -17,7 +16,7 @@ export default function SplashScreen() {
           width: 56, height: 56, borderRadius: 16,
           background: 'linear-gradient(135deg, #6366F1 0%, #7C3AED 100%)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
-          fontSize: 22, fontWeight: 900, color: '#fff',
+          fontSize: 22, fontWeight: 900, color: '#ffffff',
           letterSpacing: '-1px',
           boxShadow: '0 0 32px rgba(99,102,241,0.5)',
         }}>
@@ -25,15 +24,13 @@ export default function SplashScreen() {
         </div>
         <span style={{
           fontSize: 28, fontWeight: 800, letterSpacing: '-0.5px',
-          background: 'linear-gradient(135deg, #F8FAFC 30%, #94A3B8 100%)',
-          WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
-          backgroundClip: 'text',
+          color: '#F8FAFC',
         }}>
           Task Pilot
         </span>
       </div>
 
-      {/* Spinner dots */}
+      {/* Animated dots */}
       <div style={{
         display: 'flex', gap: 10,
         animation: 'splashFadeUp 0.6s ease 0.2s both',
