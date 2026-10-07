@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { collection, getCountFromServer } from 'firebase/firestore';
+import { collection, getCountFromServer, query, orderBy, limit, getDocs } from 'firebase/firestore';
 import { useNavigate } from 'react-router-dom';
 import { db } from '../../firebase';
 
@@ -62,6 +62,8 @@ function StatCard({ label, count, sub, icon, gradient, glowColor, onClick }) {
 // ── Dashboard ─────────────────────────────────────────────────────────────────
 export default function Dashboard() {
   const [counts, setCounts] = useState({ categories: 0, subCategories: 0, videos: 0 });
+  const [latestCategories, setLatestCategories] = useState([]);
+  const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
 
@@ -78,8 +80,14 @@ export default function Dashboard() {
           subCategories: subSnap.data().count,
           videos:        vidSnap.data().count,
         });
+
+        // Fetch latest 5 categories
+        const q = query(collection(db, 'categories'), orderBy('createdAt', 'desc'), limit(5));
+        const latestSnap = await getDocs(q);
+        const cats = latestSnap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        setLatestCategories(cats);
       } catch (err) {
-        console.error('Count error:', err);
+        console.error('Fetch error:', err);
       } finally {
         setLoading(false);
       }
@@ -153,6 +161,98 @@ export default function Dashboard() {
           <><StatSkeleton /><StatSkeleton /><StatSkeleton /></>
         ) : (
           statCards.map(card => <StatCard key={card.label} {...card} />)
+        )}
+      </div>
+
+      {/* ── Recent Categories ── */}
+      <div className="card" style={{ padding: '20px', background: 'var(--color-surface)', borderRadius: 16 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20, flexWrap: 'wrap', gap: 12 }}>
+          <h2 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: 'var(--color-text-primary)' }}>
+            Recent Categories
+          </h2>
+          <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+            <div style={{ position: 'relative' }}>
+              <input
+                type="text"
+                placeholder="Search..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                style={{
+                  background: 'var(--color-bg)',
+                  border: '1px solid var(--color-border)',
+                  padding: '8px 12px 8px 32px',
+                  borderRadius: 8,
+                  fontSize: 13,
+                  color: 'var(--color-text-primary)',
+                  outline: 'none',
+                  width: '100%',
+                  maxWidth: '200px'
+                }}
+              />
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--color-text-muted)" strokeWidth="2" strokeLinecap="round" style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)' }}>
+                <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+              </svg>
+            </div>
+            <button 
+              onClick={() => navigate('/category')}
+              className="btn" 
+              style={{ background: 'rgba(99,102,241,0.1)', color: '#818CF8', border: '1px solid rgba(99,102,241,0.2)' }}
+            >
+              See All
+            </button>
+          </div>
+        </div>
+
+        {loading ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div className="skeleton" style={{ width: '100%', height: 48, borderRadius: 8 }} />
+            <div className="skeleton" style={{ width: '100%', height: 48, borderRadius: 8 }} />
+            <div className="skeleton" style={{ width: '100%', height: 48, borderRadius: 8 }} />
+          </div>
+        ) : latestCategories.length === 0 ? (
+          <div style={{ textAlign: 'center', padding: '30px 0', color: 'var(--color-text-muted)', fontSize: 13 }}>
+            No categories found.
+          </div>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {latestCategories
+              .filter(cat => (cat.name || '').toLowerCase().includes(searchQuery.toLowerCase()))
+              .map(cat => (
+                <div key={cat.id} style={{
+                  display: 'flex', alignItems: 'center', gap: 14,
+                  padding: '12px 16px',
+                  background: 'rgba(255,255,255,0.02)',
+                  border: '1px solid var(--color-border-light)',
+                  borderRadius: 12,
+                  transition: 'background 0.2s',
+                  cursor: 'pointer'
+                }}
+                onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(255,255,255,0.04)'}
+                onMouseLeave={(e) => e.currentTarget.style.background = 'rgba(255,255,255,0.02)'}
+                onClick={() => navigate('/category')}
+                >
+                  {cat.imageUrl ? (
+                    <img src={cat.imageUrl} alt="" style={{ width: 40, height: 40, borderRadius: 8, objectFit: 'cover' }} />
+                  ) : (
+                    <div style={{ width: 40, height: 40, borderRadius: 8, background: 'var(--color-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--color-text-muted)" strokeWidth="2" strokeLinecap="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                    </div>
+                  )}
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--color-text-primary)' }}>{cat.name}</div>
+                    <div style={{ fontSize: 12, color: 'var(--color-text-muted)', marginTop: 2 }}>Order: {cat.order ?? '-'}</div>
+                  </div>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--color-text-muted)" strokeWidth="2" strokeLinecap="round">
+                    <polyline points="9 18 15 12 9 6" />
+                  </svg>
+                </div>
+            ))}
+            {latestCategories.filter(cat => (cat.name || '').toLowerCase().includes(searchQuery.toLowerCase())).length === 0 && (
+                <div style={{ textAlign: 'center', padding: '20px 0', color: 'var(--color-text-muted)', fontSize: 13 }}>
+                  No categories match your search.
+                </div>
+            )}
+          </div>
         )}
       </div>
 
