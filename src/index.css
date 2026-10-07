@@ -1018,6 +1018,7 @@ td { padding: 14px 16px; font-size: 14px; vertical-align: middle; }
 
 /* ─── Profile grid ───────────────────────────────────────────────────────── */
 .profile-grid { display: grid; grid-template-columns: 280px 1fr; gap: var(--space-xl); align-items: start; }
+.profile-layout { display: grid; grid-template-columns: 280px 1fr; gap: 24px; align-items: start; }
 
 /* ─── Filter Bar ─────────────────────────────────────────────────────────── */
 .filter-bar {
@@ -1069,12 +1070,15 @@ td { padding: 14px 16px; font-size: 14px; vertical-align: middle; }
   .auth-left  { padding: var(--space-xl) var(--space-lg); flex: none; }
   .modal-box  { max-width: 94vw; }
   .profile-grid { grid-template-columns: 1fr !important; }
+  .profile-layout { grid-template-columns: 1fr !important; }
+  .dashboard-dist-grid { grid-template-columns: 1fr 1fr !important; }
 }
 
 @media (max-width: 768px) {
   :root { --sidebar-width: 260px; }
   .main-content { padding: 20px 16px; }
   .page-header h1 { font-size: 22px; }
+  .page-header { flex-direction: column; align-items: flex-start; gap: 10px; }
   .stat-cards { grid-template-columns: 1fr 1fr; gap: 12px; }
   .stat-value { font-size: 28px; }
   .stat-icon-wrap { width: 46px; height: 46px; min-width: 46px; }
@@ -1083,6 +1087,7 @@ td { padding: 14px 16px; font-size: 14px; vertical-align: middle; }
   .table-scroll { overflow-x: auto; }
   table { min-width: 540px; }
   .videos-grid { grid-template-columns: repeat(2, 1fr) !important; }
+  .dashboard-dist-grid { grid-template-columns: 1fr 1fr !important; }
 }
 
 @media (max-width: 600px) {
@@ -1101,7 +1106,7 @@ td { padding: 14px 16px; font-size: 14px; vertical-align: middle; }
   .auth-container { max-width: 100%; }
   table { min-width: 460px; }
   th, td { padding: 11px 12px; font-size: 13px; }
-  .card { padding: 16px; border-radius: 12px; }
+  .card { padding: 14px; border-radius: 12px; }
   .btn { padding: 8px 14px; font-size: 13px; }
   .btn-sm { padding: 5px 10px; font-size: 12px; }
   .modal-backdrop { padding: 12px; align-items: flex-end; }
@@ -1111,6 +1116,9 @@ td { padding: 14px 16px; font-size: 14px; vertical-align: middle; }
   .modal-footer { flex-wrap: wrap; }
   .modal-footer .btn { flex: 1; }
   .videos-grid { grid-template-columns: 1fr !important; }
+  .dashboard-dist-grid { grid-template-columns: 1fr !important; }
+  .pw-grid { grid-template-columns: 1fr !important; }
+  .profile-layout { grid-template-columns: 1fr !important; }
 }
 
 @media (max-width: 480px) {
