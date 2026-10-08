@@ -1,4 +1,5 @@
 {
+  "name": "my-devzone-streaming-panel",
   "rewrites": [
     {
       "source": "/nested-content",
