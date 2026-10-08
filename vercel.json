@@ -25,8 +25,19 @@
       "destination": "/api/alert"
     },
     {
-      "source": "/(.*)",
+      "source": "/((?!app-ads\\.txt).*)",
       "destination": "/index.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/app-ads.txt",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/plain"
+        }
+      ]
     }
   ]
 }
