@@ -53,7 +53,7 @@
         },
         {
           "key": "Cache-Control",
-          "value": "public, max-age=0, must-revalidate"
+          "value": "no-cache, no-store, must-revalidate"
         }
       ]
     },
@@ -62,11 +62,11 @@
       "headers": [
         {
           "key": "Content-Type",
-          "value": "image/png"
+          "value": "image/x-icon"
         },
         {
           "key": "Cache-Control",
-          "value": "public, max-age=0, must-revalidate"
+          "value": "no-cache, no-store, must-revalidate"
         }
       ]
     }
