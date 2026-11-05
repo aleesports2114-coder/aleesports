@@ -26,10 +26,6 @@
       "destination": "/api/alert"
     },
     {
-      "source": "/favicon.ico",
-      "destination": "/favicon.png"
-    },
-    {
       "source": "/((?!app-ads\\.txt|favicon\\.png|favicon\\.ico).*)",
       "destination": "/index.html"
     }
@@ -45,25 +41,8 @@
       ]
     },
     {
-      "source": "/favicon.png",
+      "source": "/(favicon\\.(png|ico))",
       "headers": [
-        {
-          "key": "Content-Type",
-          "value": "image/png"
-        },
-        {
-          "key": "Cache-Control",
-          "value": "no-cache, no-store, must-revalidate"
-        }
-      ]
-    },
-    {
-      "source": "/favicon.ico",
-      "headers": [
-        {
-          "key": "Content-Type",
-          "value": "image/x-icon"
-        },
         {
           "key": "Cache-Control",
           "value": "no-cache, no-store, must-revalidate"
