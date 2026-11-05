@@ -14,7 +14,7 @@ export default function SplashScreen() {
       }}>
         <div style={{
           width: 56, height: 56, borderRadius: 16,
-          background: 'linear-gradient(135deg, #6366F1 0%, #7C3AED 100%)',
+          background: 'linear-gradient(135deg, #3b82f6 0%, #7C3AED 100%)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           fontSize: 22, fontWeight: 900, color: '#ffffff',
           letterSpacing: '-1px',
@@ -38,7 +38,7 @@ export default function SplashScreen() {
         {[0, 1, 2].map(i => (
           <div key={i} style={{
             width: 8, height: 8, borderRadius: '50%',
-            background: '#6366F1',
+            background: '#3b82f6',
             animation: `splashDot 1.2s ease-in-out ${i * 0.2}s infinite`,
           }} />
         ))}

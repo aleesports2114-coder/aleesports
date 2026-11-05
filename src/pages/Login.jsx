@@ -17,7 +17,7 @@ function LoginLoading() {
       }}>
         <div style={{
           width: 56, height: 56, borderRadius: 16,
-          background: 'linear-gradient(135deg, #6366F1 0%, #7C3AED 100%)',
+          background: 'linear-gradient(135deg, #3b82f6 0%, #7C3AED 100%)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           fontSize: 22, fontWeight: 900, color: '#fff',
           letterSpacing: '-1px',
@@ -37,7 +37,7 @@ function LoginLoading() {
         <div style={{ height: 3, background: 'rgba(255,255,255,0.08)', borderRadius: 99, overflow: 'hidden' }}>
           <div style={{
             height: '100%', borderRadius: 99,
-            background: 'linear-gradient(90deg, #6366F1, #7C3AED)',
+            background: 'linear-gradient(90deg, #3b82f6, #7C3AED)',
             animation: 'loginBar 1.2s ease-in-out infinite',
           }} />
         </div>

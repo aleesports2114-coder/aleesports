@@ -14,7 +14,7 @@
   --color-tp-surface:    #14172A;
   --color-tp-surface2:   #181B30;
   --color-tp-border:     rgba(255,255,255,0.08);
-  --color-tp-primary:    #6366F1;
+  --color-tp-primary:    #3b82f6;
   --color-tp-primary2:   #7C3AED;
   --color-tp-accent:     #8B5CF6;
   --color-tp-cyan:       #06B6D4;
@@ -48,14 +48,14 @@
   --color-text-muted:     #64748B;
 
   /* Brand */
-  --color-primary:        #6366F1;
+  --color-primary:        #3b82f6;
   --color-primary-dark:   #4F46E5;
   --color-primary-glow:   rgba(99,102,241,0.25);
   --color-purple:         #7C3AED;
   --color-purple-glow:    rgba(124,58,237,0.25);
   --color-accent:         #8B5CF6;
   --color-cyan:           #06B6D4;
-  --color-gradient:       linear-gradient(135deg, #6366F1 0%, #7C3AED 100%);
+  --color-gradient:       linear-gradient(135deg, #3b82f6 0%, #7C3AED 100%);
 
   /* Status */
   --color-success:        #22C55E;
@@ -269,7 +269,7 @@ input, textarea, select { font-family: inherit; font-size: inherit; }
 }
 
 .nav-item.active .nav-icon {
-  color: #6366F1;
+  color: #3b82f6;
 }
 
 .nav-icon {
@@ -416,7 +416,7 @@ input, textarea, select { font-family: inherit; font-size: inherit; }
   cursor: pointer;
 }
 .avatar-btn:hover .avatar-ring {
-  box-shadow: 0 0 0 2px #6366F1, 0 0 12px rgba(99,102,241,0.4);
+  box-shadow: 0 0 0 2px #3b82f6, 0 0 12px rgba(59,130,246,0.4);
 }
 
 /* ─── Profile Dropdown ───────────────────────────────────────────────────── */
@@ -612,7 +612,7 @@ input, textarea, select { font-family: inherit; font-size: inherit; }
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, #6366F1 0%, #7C3AED 100%);
+  background: linear-gradient(135deg, #3b82f6 0%, #7C3AED 100%);
   color: #fff;
   box-shadow: 0 4px 14px rgba(99,102,241,0.35);
 }
@@ -623,7 +623,7 @@ input, textarea, select { font-family: inherit; font-size: inherit; }
 }
 
 .btn-gradient {
-  background: linear-gradient(135deg, #6366F1 0%, #7C3AED 100%);
+  background: linear-gradient(135deg, #3b82f6 0%, #7C3AED 100%);
   color: #fff;
   width: 100%;
   padding: 13px;
