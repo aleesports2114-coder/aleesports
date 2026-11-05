@@ -71,8 +71,8 @@ const ASLogo = () => (
   <svg viewBox="0 0 100 100" width="24" height="24" xmlns="http://www.w3.org/2000/svg">
     <defs>
       <linearGradient id="sidebarGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stopColor="#3b82f6" />
-        <stop offset="100%" stopColor="#7C3AED" />
+        <stop offset="0%" stopColor="#4378F4" />
+        <stop offset="100%" stopColor="#7541EE" />
       </linearGradient>
     </defs>
     <text x="50" y="67" fontFamily="Inter, sans-serif" fontSize="50" fontWeight="800" fill="white" textAnchor="middle">AS</text>

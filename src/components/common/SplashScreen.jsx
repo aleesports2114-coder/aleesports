@@ -14,7 +14,7 @@ export default function SplashScreen() {
       }}>
         <div style={{
           width: 56, height: 56, borderRadius: 16,
-          background: 'linear-gradient(135deg, #3b82f6 0%, #7C3AED 100%)',
+          background: 'linear-gradient(135deg, #4378F4 0%, #7541EE 100%)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           fontSize: 22, fontWeight: 900, color: '#ffffff',
           letterSpacing: '-1px',
