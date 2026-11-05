@@ -7,12 +7,13 @@ importScripts('https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-com
 
 // ── Firebase config (must match src/firebase.js) ──────────────────────────
 firebase.initializeApp({
-  apiKey: "AIzaSyDQdVeHujhwpOA9Pda2GcAv3HBkRDUBGVY",
-  authDomain: "live-cricket-tv-hd-591c1.firebaseapp.com",
-  projectId: "live-cricket-tv-hd-591c1",
-  storageBucket: "live-cricket-tv-hd-591c1.firebasestorage.app",
-  messagingSenderId: "591190434639",
-  appId: "1:591190434639:web:ba8dcb27e0279e1a599b3a",
+  apiKey: "AIzaSyA5ia6m2CldgcXtxbfGRKZMLIfn6I4HgvA",
+  authDomain: "alee-sports.firebaseapp.com",
+  projectId: "alee-sports",
+  storageBucket: "alee-sports.firebasestorage.app",
+  messagingSenderId: "136223180338",
+  appId: "1:136223180338:web:ac7f098ca6a81b24d2de2b",
+  measurementId: "G-F9Y2QX6EG5"
 });
 
 const messaging = firebase.messaging();

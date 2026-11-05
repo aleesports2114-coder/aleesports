@@ -16,12 +16,13 @@ import {
 // ── Firebase Init ───────────────────────────────────────────────────────────────
 
 const firebaseConfig = {
-  apiKey: "AIzaSyDQdVeHujhwpOA9Pda2GcAv3HBkRDUBGVY",
-  authDomain: "live-cricket-tv-hd-591c1.firebaseapp.com",
-  projectId: "live-cricket-tv-hd-591c1",
-  storageBucket: "live-cricket-tv-hd-591c1.firebasestorage.app",
-  messagingSenderId: "591190434639",
-  appId: "1:591190434639:web:ba8dcb27e0279e1a599b3a",
+  apiKey: "AIzaSyA5ia6m2CldgcXtxbfGRKZMLIfn6I4HgvA",
+  authDomain: "alee-sports.firebaseapp.com",
+  projectId: "alee-sports",
+  storageBucket: "alee-sports.firebasestorage.app",
+  messagingSenderId: "136223180338",
+  appId: "1:136223180338:web:ac7f098ca6a81b24d2de2b",
+  measurementId: "G-F9Y2QX6EG5",
 };
 
 function getFirebaseApp() {
@@ -92,6 +93,15 @@ function buildCleanNested({ categories, subCategories, videos }) {
               videoObj.videoUrls = rawUrls;
             } else if (typeof rawUrls === "string" && rawUrls.trim()) {
               videoObj.videoUrls = [rawUrls.trim()];
+            }
+
+            // Conditional ClearKey DRM functionality:
+            // When Active Status = TRUE  -> Exclude clearKey1 & clearKey2 from API response
+            // When Active Status = FALSE -> Include clearKey1 & clearKey2 with actual saved values
+            const isActive = vid.status === 'Active' || vid.status === true || (vid.status === undefined && vid.active !== false);
+            if (!isActive) {
+              videoObj.clearKey1 = vid.clearKey1 ?? "";
+              videoObj.clearKey2 = vid.clearKey2 ?? "";
             }
 
             return videoObj;
@@ -195,6 +205,8 @@ async function handleNestedPost(db, categoryObj) {
           label:         vidLabel,
           imageUrl:      vid.thumbnail || vid.imageUrl || "",
           videoUrls:     videoUrls,
+          clearKey1:     vid.clearKey1 || "",
+          clearKey2:     vid.clearKey2 || "",
           subCategoryId: subId,
           description:   vid.description ?? "-",
           highlights:    Boolean(vid.highlights),
@@ -204,7 +216,8 @@ async function handleNestedPost(db, categoryObj) {
         vidId = vidRef.id;
       }
 
-      createdVideos.push({
+      const isVidActive = vid.status === 'Active' || vid.status === true || (vid.status === undefined && vid.active !== false);
+      const createdVidObj = {
         id:             vidId,
         category_id:    catId,
         subcategory_id: subId,
@@ -214,7 +227,12 @@ async function handleNestedPost(db, categoryObj) {
         videoUrls:      videoUrls,
         description:    vid.description ?? "-",
         highlights:     Boolean(vid.highlights),
-      });
+      };
+      if (!isVidActive) {
+        createdVidObj.clearKey1 = vid.clearKey1 || "";
+        createdVidObj.clearKey2 = vid.clearKey2 || "";
+      }
+      createdVideos.push(createdVidObj);
     }
 
     createdSubs.push({
@@ -340,13 +358,15 @@ async function handlePost(req, res) {
     docData = { name, imageUrl, categories, order, createdAt: serverTimestamp() };
 
   } else if (type === "video") {
-    const { label, imageUrl = "", videoUrls = [], subCategoryId, description = "", highlights = false, order = 0 } = fields;
+    const { label, imageUrl = "", videoUrls = [], clearKey1 = "", clearKey2 = "", subCategoryId, description = "", highlights = false, order = 0 } = fields;
     if (!label)         return res.status(400).json({ error: "'label' is required" });
     if (!subCategoryId) return res.status(400).json({ error: "'subCategoryId' is required" });
     collectionName = "videos";
     docData = {
       label, imageUrl,
       videoUrls:    Array.isArray(videoUrls) ? videoUrls.filter(Boolean) : [],
+      clearKey1:    clearKey1 || "",
+      clearKey2:    clearKey2 || "",
       subCategoryId, description,
       highlights:   Boolean(highlights),
       order,
@@ -424,7 +444,7 @@ async function handleGet(req, res) {
   const nested = buildCleanNested({ categories, subCategories, videos });
 
   return res.status(200).json({
-    app_name: "Task Pilot",
+    app_name: "Alee Sport",
     videos:   nested,
   });
 }

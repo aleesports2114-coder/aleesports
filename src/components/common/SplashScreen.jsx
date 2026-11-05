@@ -20,13 +20,13 @@ export default function SplashScreen() {
           letterSpacing: '-1px',
           boxShadow: '0 0 32px rgba(99,102,241,0.5)',
         }}>
-          TP
+          AS
         </div>
         <span style={{
           fontSize: 28, fontWeight: 800, letterSpacing: '-0.5px',
           color: '#F8FAFC',
         }}>
-          Task Pilot
+          Alee Sport
         </span>
       </div>
 

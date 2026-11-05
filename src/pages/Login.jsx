@@ -23,13 +23,13 @@ function LoginLoading() {
           letterSpacing: '-1px',
           boxShadow: '0 0 32px rgba(99,102,241,0.5)',
         }}>
-          TP
+          AS
         </div>
         <span style={{
           fontSize: 28, fontWeight: 800, letterSpacing: '-0.5px',
           color: '#F8FAFC',
         }}>
-          Task Pilot
+          Alee Sport
         </span>
       </div>
 
@@ -85,8 +85,8 @@ export default function Login() {
       <div className="auth-left">
         <div className="auth-container">
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '40px' }}>
-            <div className="sidebar-logo-icon">TP</div>
-            <span className="sidebar-logo-text" style={{ fontSize: '20px' }}>Task Pilot</span>
+            <div className="sidebar-logo-icon">AS</div>
+            <span className="sidebar-logo-text" style={{ fontSize: '20px' }}>Alee Sport</span>
           </div>
 
           <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--color-primary)', textTransform: 'uppercase', letterSpacing: '1.5px', marginBottom: '12px' }}>Welcome Back</div>
@@ -140,11 +140,11 @@ export default function Login() {
             </div>
 
             <button type="submit" className="btn btn-gradient" style={{ padding: '16px', fontSize: '16px', letterSpacing: '0.5px' }}>
-              Sign in to Task Pilot
+              Sign in to Alee Sport
             </button>
 
             <div style={{ textAlign: 'center', marginTop: '32px', fontSize: '15px', color: 'var(--color-text-secondary)' }}>
-              New to Task Pilot? <Link to="/register" style={{ color: 'var(--color-primary)', fontWeight: 600 }}>Create an account</Link>
+              New to Alee Sport? <Link to="/register" style={{ color: 'var(--color-primary)', fontWeight: 600 }}>Create an account</Link>
             </div>
           </form>
         </div>

@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import {
-  getAuth,
   updatePassword,
   updateEmail,
   updateProfile,
   reauthenticateWithCredential,
   EmailAuthProvider,
 } from 'firebase/auth';
+import { auth } from '../../firebase';
 
 // ── Toast ─────────────────────────────────────────────────────────────────────
 function Toast({ msg, type }) {
@@ -62,8 +62,7 @@ function SectionCard({ title, icon, children }) {
 
 // ── Main ──────────────────────────────────────────────────────────────────────
 export default function Profile() {
-  const auth = getAuth();
-  const user = auth.currentUser;
+  const user = auth?.currentUser ?? null;
 
   const [displayName, setDisplayName] = useState(user?.displayName ?? '');
   const [email,       setEmail]       = useState(user?.email ?? '');

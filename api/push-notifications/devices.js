@@ -1,23 +1,19 @@
-import { initializeApp } from "firebase/app";
+import { initializeApp, getApps } from "firebase/app";
 import { getFirestore, doc, setDoc, serverTimestamp } from "firebase/firestore";
 
-// Firebase config (should match src/firebase.js)
 const firebaseConfig = {
-  apiKey: "AIzaSyDQdVeHujhwpOA9Pda2GcAv3HBkRDUBGVY",
-  authDomain: "live-cricket-tv-hd-591c1.firebaseapp.com",
-  projectId: "live-cricket-tv-hd-591c1",
-  storageBucket: "live-cricket-tv-hd-591c1.firebasestorage.app",
-  messagingSenderId: "591190434639",
-  appId: "1:591190434639:web:ba8dcb27e0279e1a599b3a",
-  measurementId: "G-R1Z5H1JRDJ"
+  apiKey: "AIzaSyA5ia6m2CldgcXtxbfGRKZMLIfn6I4HgvA",
+  authDomain: "alee-sports.firebaseapp.com",
+  projectId: "alee-sports",
+  storageBucket: "alee-sports.firebasestorage.app",
+  messagingSenderId: "136223180338",
+  appId: "1:136223180338:web:ac7f098ca6a81b24d2de2b",
+  measurementId: "G-F9Y2QX6EG5"
 };
 
-let app, db;
-try {
-  app = initializeApp(firebaseConfig);
-  db = getFirestore(app);
-} catch (error) {
-  console.error("Firebase init error in API:", error);
+function getFirebaseApp() {
+  if (getApps().length === 0) return initializeApp(firebaseConfig);
+  return getApps()[0];
 }
 
 export default async function handler(req, res) {
@@ -40,34 +36,36 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { token, deviceId, platform } = req.body;
+    const { token, deviceId, platform } = req.body || {};
     if (!token || !deviceId) {
       return res.status(400).json({ error: "Missing token or deviceId" });
     }
 
-    // ── Sirf mobile platforms allow hain (android / ios) ──────────────────
-    const mobilePlatforms = ["android", "ios"];
-    if (!mobilePlatforms.includes((platform || "").toLowerCase())) {
-      return res.status(200).json({
-        success: true,
-        message: `Platform '${platform}' skipped — only mobile devices are registered.`,
-      });
-    }
+    const db = getFirestore(getFirebaseApp());
 
-    const deviceRef = doc(db, "devices", deviceId);
+    // Store in deviceTokens collection (used across Dashboard, Notifications page, and FCM sending)
+    const deviceRef = doc(db, "deviceTokens", deviceId);
 
-    await setDoc(deviceRef, {
-      token,
+    await setDoc(
+      deviceRef,
+      {
+        token,
+        deviceId,
+        platform: (platform || "web").toLowerCase(),
+        active: true,
+        lastSeen: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      },
+      { merge: true }
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: "Device registered in Firestore",
       deviceId,
-      platform: platform || "unknown",
-      active: true,
-      lastSeen: serverTimestamp(),
-      updatedAt: serverTimestamp()
-    }, { merge: true });
-
-    return res.status(200).json({ success: true, message: "Device registered in Firestore" });
+    });
   } catch (error) {
-    console.error("API error:", error);
+    console.error("Device registration error:", error);
     return res.status(500).json({ error: error.message });
   }
 }

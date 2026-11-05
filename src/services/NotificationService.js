@@ -1,7 +1,7 @@
 /**
  * NotificationService.js
- * Web equivalent of the Flutter NotificationService.
- * 
+ * Web equivalent of Flutter NotificationService.
+ *
  * Handles:
  *  - Notification permission request
  *  - Service-worker registration (for background FCM)
@@ -11,19 +11,16 @@
  *  - Token refresh re-registration
  */
 
-import {
-  getToken,
-  onMessage,
-} from 'firebase/messaging';
+import { getToken, onMessage } from 'firebase/messaging';
 import { messaging } from '../firebase';
 
 // ── Constants ──────────────────────────────────────────────────────────────
 const DEVICE_ID_KEY = 'persistent_device_id';
 const REGISTER_URL = '/push-notifications/devices';
 
-// Replace with your VAPID public key from Firebase Console:
+// VAPID public key from Firebase Console:
 //   Project Settings → Cloud Messaging → Web Push certificates → Key pair
-const VAPID_KEY = 'BNZ3or-LCkTuIsW6nNKEp3SVM0AWrT5MDRLwMunObYYf8pKiZ2Kb9IkDLXokc9EBrFSm0KWH18oo3WmLvBZlemU';
+const VAPID_KEY = import.meta.env.VITE_FIREBASE_VAPID_KEY || '';
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 
@@ -31,12 +28,16 @@ function generateUUID() {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   bytes[6] = (bytes[6] & 0x0f) | 0x40; // version 4
   bytes[8] = (bytes[8] & 0x3f) | 0x80; // variant
-  const hex = Array.from(bytes).map(b => b.toString(16).padStart(2, '0'));
+  const hex = Array.from(bytes).map((b) => b.toString(16).padStart(2, '0'));
   return (
-    hex.slice(0, 4).join('') + '-' +
-    hex.slice(4, 6).join('') + '-' +
-    hex.slice(6, 8).join('') + '-' +
-    hex.slice(8, 10).join('') + '-' +
+    hex.slice(0, 4).join('') +
+    '-' +
+    hex.slice(4, 6).join('') +
+    '-' +
+    hex.slice(6, 8).join('') +
+    '-' +
+    hex.slice(8, 10).join('') +
+    '-' +
     hex.slice(10, 16).join('')
   );
 }
@@ -59,14 +60,15 @@ async function registerDevice({ token, deviceId, platform }) {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Accept': 'application/json',
+        Accept: 'application/json',
       },
-      body: JSON.stringify({ token, deviceId, platform }),
+      body: JSON.stringify({ token, deviceId, platform: platform || 'web' }),
       signal: AbortSignal.timeout(15000),
     });
 
     if (response.ok) {
-      console.log('✅ Device registered for push notifications.');
+      const data = await response.json();
+      console.log('✅ Device registered for push notifications:', data);
     } else {
       const body = await response.text();
       console.warn(`⚠️ Registration failed [${response.status}]: ${body}`);
@@ -94,6 +96,10 @@ const NotificationService = {
         console.warn('🔕 Service workers not supported in this browser.');
         return;
       }
+      if (!messaging) {
+        console.warn('🔕 Firebase Messaging is not initialized.');
+        return;
+      }
 
       // 2. Request permission (mirrors requestPermission in Flutter)
       const permission = await Notification.requestPermission();
@@ -107,13 +113,37 @@ const NotificationService = {
         '/firebase-messaging-sw.js',
         { scope: '/' }
       );
+      await navigator.serviceWorker.ready;
+      try {
+        await swRegistration.update();
+      } catch (_) {}
       console.log('⚙️ Service worker registered:', swRegistration.scope);
 
       // 4. Get FCM token
-      const token = await getToken(messaging, {
-        vapidKey: VAPID_KEY,
+      const tokenOptions = {
         serviceWorkerRegistration: swRegistration,
-      });
+      };
+      if (VAPID_KEY && VAPID_KEY.trim()) {
+        tokenOptions.vapidKey = VAPID_KEY.trim();
+      }
+
+      let token;
+      try {
+        token = await getToken(messaging, tokenOptions);
+      } catch (tokenErr) {
+        console.error(
+          '❌ FCM Token Error: Could not get FCM token for alee-sports.',
+          tokenErr
+        );
+        if (!VAPID_KEY) {
+          console.info(
+            '💡 Tip: Generate a Web Push certificate (VAPID key) in Firebase Console:\n' +
+            'Project Settings → Cloud Messaging → Web configuration → Generate key pair\n' +
+            'Then set VITE_FIREBASE_VAPID_KEY in your .env.local file.'
+          );
+        }
+        return;
+      }
 
       if (!token) {
         console.error('❌ FCM token is null — skipping device registration.');
@@ -124,7 +154,7 @@ const NotificationService = {
       // 5. Get (or create) persistent device ID
       const deviceId = getOrCreateDeviceId();
 
-      // 6. Platform is always "web" here
+      // 6. Platform is "web"
       const platform = 'web';
 
       // 7. Register with backend
@@ -132,7 +162,7 @@ const NotificationService = {
 
       // 8. Listen to foreground messages (app is open/focused)
       onMessage(messaging, (payload) => {
-        console.log('📩 Foreground message received:', payload.messageId);
+        console.log('📩 Foreground message received:', payload);
         this._showForegroundNotification(payload);
       });
 
@@ -155,8 +185,8 @@ const NotificationService = {
 
       const options = {
         body: payload.notification?.body ?? payload.data?.body ?? '',
-        icon: payload.data?.imageUrl ?? '/favicon.svg',
-        image: payload.data?.imageUrl,
+        icon: payload.data?.imageUrl ?? payload.notification?.image ?? '/favicon.svg',
+        image: payload.data?.imageUrl ?? payload.notification?.image,
         data: payload.data,
       };
 
@@ -177,12 +207,16 @@ const NotificationService = {
    * Returns the current FCM token (useful for displaying in the UI).
    */
   async getCurrentToken() {
+    if (!messaging) return null;
     try {
       const swRegistration = await navigator.serviceWorker.getRegistration('/');
-      return await getToken(messaging, {
-        vapidKey: VAPID_KEY,
+      const tokenOptions = {
         serviceWorkerRegistration: swRegistration,
-      });
+      };
+      if (VAPID_KEY && VAPID_KEY.trim()) {
+        tokenOptions.vapidKey = VAPID_KEY.trim();
+      }
+      return await getToken(messaging, tokenOptions);
     } catch (e) {
       console.error('❌ Could not get FCM token:', e);
       return null;

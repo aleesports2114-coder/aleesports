@@ -18,15 +18,15 @@ export default function Register() {
       <div className="auth-left">
         <div className="auth-container">
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '40px' }}>
-            <div className="sidebar-logo-icon">TP</div>
-            <span className="sidebar-logo-text" style={{ fontSize: '20px' }}>Task Pilot</span>
+            <div className="sidebar-logo-icon">AS</div>
+            <span className="sidebar-logo-text" style={{ fontSize: '20px' }}>Alee Sport</span>
           </div>
 
           <h2 style={{ fontSize: '36px', fontWeight: 800, marginBottom: '12px', letterSpacing: '-0.5px' }}>
             Create an account
           </h2>
           <p style={{ color: 'var(--color-text-secondary)', marginBottom: '40px', fontSize: '16px' }}>
-            Start managing your tasks and projects professionally.
+            Start managing your sports streams and content professionally.
           </p>
 
           <form onSubmit={handleRegister}>

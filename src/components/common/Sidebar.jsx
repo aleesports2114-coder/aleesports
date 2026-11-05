@@ -66,8 +66,8 @@ const navItems = [
   },
 ];
 
-// TP Logo SVG (matches favicon.svg exactly)
-const TPLogo = () => (
+// AS Logo SVG (matches favicon.svg exactly)
+const ASLogo = () => (
   <svg viewBox="0 0 100 100" width="24" height="24" xmlns="http://www.w3.org/2000/svg">
     <defs>
       <linearGradient id="sidebarGrad" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -75,7 +75,7 @@ const TPLogo = () => (
         <stop offset="100%" stopColor="#7C3AED" />
       </linearGradient>
     </defs>
-    <text x="50" y="67" fontFamily="Inter, sans-serif" fontSize="52" fontWeight="800" fill="white" textAnchor="middle">TP</text>
+    <text x="50" y="67" fontFamily="Inter, sans-serif" fontSize="50" fontWeight="800" fill="white" textAnchor="middle">AS</text>
   </svg>
 );
 
@@ -85,12 +85,11 @@ export default function Sidebar({ isOpen, isCollapsed, onClose }) {
       {/* Logo */}
       <div className="sidebar-logo">
         <div className="sidebar-logo-icon">
-          <TPLogo />
+          <ASLogo />
         </div>
         {!isCollapsed && (
           <span className="sidebar-logo-text">
-            Task <span>Pilot</span>
-            <p></p>
+            Alee <span>Sport</span>
           </span>
         )}
       </div>

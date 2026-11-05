@@ -14,9 +14,10 @@ import { db } from '../../firebase';
 import Modal from '../common/Modal';
 import ConfirmDelete from '../common/ConfirmDelete';
 
+
 const VIDEO_COLLECTION = 'videos';
 const SUB_CAT_COLLECTION = 'subCategories';
-const EMPTY_FORM = { label: '', subCategoryId: '', imageUrl: '', videoUrls: '', description: '', highlights: false, status: true };
+const EMPTY_FORM = { label: '', subCategoryId: '', imageUrl: '', videoUrls: '', clearKey1: '', clearKey2: '', description: '', highlights: false, status: true };
 
 /* ─── Toggle Switch ─────────────────────────────────────────────────────────── */
 const Toggle = ({ value, onChange }) => (
@@ -42,9 +43,9 @@ const Toggle = ({ value, onChange }) => (
 
 /* ─── Sub-Category Searchable Dropdown ─────────────────────────────────────── */
 function SubCatDropdown({ options, value, onChange, placeholder = 'Select a sub category' }) {
-  const [open, setOpen]       = useState(false);
-  const [search, setSearch]   = useState('');
-  const ref                   = useRef(null);
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState('');
+  const ref = useRef(null);
 
   // Close on outside click
   useEffect(() => {
@@ -114,12 +115,12 @@ function SubCatDropdown({ options, value, onChange, placeholder = 'Select a sub 
               ×
             </span>
           </>
-        ) : (         
+        ) : (
           <span style={{ color: 'var(--color-text-muted)', fontSize: '14px', flex: 1 }}>{placeholder}</span>
         )}
         <svg style={{ flexShrink: 0, transition: 'transform .2s', transform: open ? 'rotate(180deg)' : 'rotate(0deg)' }}
           width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-          <polyline points="6 9 12 15 18 9"/>
+          <polyline points="6 9 12 15 18 9" />
         </svg>
       </div>
 
@@ -198,7 +199,7 @@ function SubCatDropdown({ options, value, onChange, placeholder = 'Select a sub 
                     {/* Checkmark */}
                     {isSelected && (
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--color-primary)" strokeWidth="2.5">
-                        <polyline points="20 6 9 17 4 12"/>
+                        <polyline points="20 6 9 17 4 12" />
                       </svg>
                     )}
                   </div>
@@ -215,17 +216,17 @@ function SubCatDropdown({ options, value, onChange, placeholder = 'Select a sub 
 /* ─── Main Component ─────────────────────────────────────────────────────────── */
 export default function Videos() {
   const [createOpen, setCreateOpen] = useState(false);
-  const [editOpen,   setEditOpen]   = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const [form,       setForm]       = useState(EMPTY_FORM);
-  const [editItem,   setEditItem]   = useState(null);
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [editItem, setEditItem] = useState(null);
   const [deleteItem, setDeleteItem] = useState(null);
 
-  const [items,       setItems]       = useState([]);
-  const [subCats,     setSubCats]     = useState([]);   // from Firestore subCategories
-  const [loading,     setLoading]     = useState(true);
-  const [saving,      setSaving]      = useState(false);
-  const [search,      setSearch]      = useState('');
+  const [items, setItems] = useState([]);
+  const [subCats, setSubCats] = useState([]);   // from Firestore subCategories
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [search, setSearch] = useState('');
   const [filterSubCat, setFilterSubCat] = useState('');
 
   // ─── Fetch Sub-Categories (for dropdown) ─────────────────────────────────────
@@ -260,17 +261,23 @@ export default function Videos() {
   const handleCreate = async (e) => {
     e.preventDefault();
     if (!form.label.trim()) return;
+    // Validate ClearKeys only when Active Status is FALSE
+    if (!form.status && (!form.clearKey1?.trim() || !form.clearKey2?.trim())) {
+      return;
+    }
     setSaving(true);
     const linkedSubCat = subCats.find(s => s.id === form.subCategoryId);
     try {
       await addDoc(collection(db, VIDEO_COLLECTION), {
-        label:           form.label.trim(),
-        subCategoryId:   form.subCategoryId || null,
+        label: form.label.trim(),
+        subCategoryId: form.subCategoryId || null,
         subCategoryName: linkedSubCat?.name || null,
         imageUrl:        form.imageUrl.trim(),
         videoUrls:       form.videoUrls.trim()
                            ? form.videoUrls.split(/[\n,]+/).map(u => u.trim()).filter(Boolean)
                            : [],
+        clearKey1:       form.clearKey1?.trim() || '',
+        clearKey2:       form.clearKey2?.trim() || '',
         description:     form.description.trim() || '—',
         highlights:      form.highlights,
         status:          form.status ? 'Active' : 'Inactive',
@@ -288,14 +295,17 @@ export default function Videos() {
 
   // ─── Open Edit ───────────────────────────────────────────────────────────────
   const openEdit = (item) => {
+    const isActive = item.status === 'Active' || item.status === true || (item.status === undefined && item.active !== false);
     setForm({
       label:          item.label,
       subCategoryId:  item.subCategoryId || '',
       imageUrl:       item.imageUrl || '',
       videoUrls:      Array.isArray(item.videoUrls) ? item.videoUrls.join('\n') : item.videoUrls || '',
+      clearKey1:      item.clearKey1 || '',
+      clearKey2:      item.clearKey2 || '',
       description:    item.description === '—' ? '' : item.description,
       highlights:     item.highlights || false,
-      status:         item.status === 'Active',
+      status:         isActive,
     });
     setEditItem(item);
     setEditOpen(true);
@@ -305,17 +315,23 @@ export default function Videos() {
   const handleEdit = async (e) => {
     e.preventDefault();
     if (!form.label.trim() || !editItem) return;
+    // Validate ClearKeys only when Active Status is FALSE
+    if (!form.status && (!form.clearKey1?.trim() || !form.clearKey2?.trim())) {
+      return;
+    }
     setSaving(true);
     const linkedSubCat = subCats.find(s => s.id === form.subCategoryId);
     try {
       await updateDoc(doc(db, VIDEO_COLLECTION, editItem.id), {
-        label:           form.label.trim(),
-        subCategoryId:   form.subCategoryId || null,
+        label: form.label.trim(),
+        subCategoryId: form.subCategoryId || null,
         subCategoryName: linkedSubCat?.name || null,
         imageUrl:        form.imageUrl.trim(),
         videoUrls:       form.videoUrls.trim()
                            ? form.videoUrls.split(/[\n,]+/).map(u => u.trim()).filter(Boolean)
                            : [],
+        clearKey1:       form.clearKey1?.trim() || '',
+        clearKey2:       form.clearKey2?.trim() || '',
         description:     form.description.trim() || '—',
         highlights:      form.highlights,
         status:          form.status ? 'Active' : 'Inactive',
@@ -346,7 +362,7 @@ export default function Videos() {
   // ─── Filtered list ───────────────────────────────────────────────────────────
   const filtered = items.filter(it => {
     const matchSearch = it.label?.toLowerCase().includes(search.toLowerCase());
-    const matchSub    = !filterSubCat || it.subCategoryId === filterSubCat;
+    const matchSub = !filterSubCat || it.subCategoryId === filterSubCat;
     return matchSearch && matchSub;
   });
 
@@ -417,6 +433,39 @@ export default function Videos() {
         </div>
       </div>
 
+      {/* ClearKey DRM inputs — only visible and required when Active Status is FALSE */}
+      {!form.status && (
+        <>
+          <div className="form-group animate-fade-in">
+            <label className="form-label">
+              <span style={{ color: 'var(--color-danger)' }}>*</span> clearKey1
+            </label>
+            <input
+              className="input"
+              type="text"
+              placeholder="Enter clearKey1"
+              value={form.clearKey1}
+              onChange={e => setForm(p => ({ ...p, clearKey1: e.target.value }))}
+              required
+            />
+          </div>
+
+          <div className="form-group animate-fade-in">
+            <label className="form-label">
+              <span style={{ color: 'var(--color-danger)' }}>*</span> clearkey2
+            </label>
+            <input
+              className="input"
+              type="text"
+              placeholder="Enter clearkey2"
+              value={form.clearKey2}
+              onChange={e => setForm(p => ({ ...p, clearKey2: e.target.value }))}
+              required
+            />
+          </div>
+        </>
+      )}
+
       <div className="form-group">
         <label className="form-label">Description</label>
         <textarea
@@ -451,8 +500,8 @@ export default function Videos() {
         </div>
         <button className="btn btn-primary" onClick={() => { setForm(EMPTY_FORM); setCreateOpen(true); }}>
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-            <line x1="12" y1="5" x2="12" y2="19"/>
-            <line x1="5" y1="12" x2="19" y2="12"/>
+            <line x1="12" y1="5" x2="12" y2="19" />
+            <line x1="5" y1="12" x2="19" y2="12" />
           </svg>
           New Video
         </button>
@@ -462,8 +511,8 @@ export default function Videos() {
       <div className="filter-bar">
         <div className="input-with-icon" style={{ flex: 1, minWidth: 200 }}>
           <svg className="input-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <circle cx="11" cy="11" r="8"/>
-            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
           </svg>
           <input
             type="text"
@@ -490,7 +539,7 @@ export default function Videos() {
         {(search || filterSubCat) && (
           <button className="btn btn-ghost btn-sm" onClick={() => { setSearch(''); setFilterSubCat(''); }}>
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-              <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+              <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
             </svg>
             Clear
           </button>
@@ -507,7 +556,7 @@ export default function Videos() {
             <div style={{ textAlign: 'center', padding: '56px 0', color: 'var(--color-text-muted)' }}>
               <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
                 className="spin" style={{ margin: '0 auto', display: 'block' }}>
-                <path d="M21 12a9 9 0 1 1-6.219-8.56"/>
+                <path d="M21 12a9 9 0 1 1-6.219-8.56" />
               </svg>
               <p style={{ marginTop: 10, fontSize: 13 }}>Loading videos…</p>
             </div>
@@ -542,65 +591,65 @@ export default function Videos() {
                 {filtered.map((item, idx) => {
                   const linkedSub = subCats.find(s => s.id === item.subCategoryId);
                   return (
-                  <tr key={item.id}>
-                    <td style={{ color: 'var(--color-text-muted)', fontSize: 12 }}>{idx + 1}</td>
-                    <td>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                        {item.imageUrl ? (
-                          <img src={item.imageUrl} alt={item.label} style={{ width: 46, height: 32, borderRadius: 6, objectFit: 'cover', flexShrink: 0 }} onError={e => { e.target.style.display = 'none'; }} />
-                        ) : (
-                          <div style={{ width: 46, height: 32, borderRadius: 6, flexShrink: 0, background: 'linear-gradient(135deg, rgba(34,197,94,0.2) 0%, rgba(22,163,74,0.15) 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid rgba(34,197,94,0.2)' }}>
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4ADE80" strokeWidth="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-                          </div>
-                        )}
-                        <div>
-                          <div style={{ fontWeight: 600, fontSize: 13.5, color: 'var(--color-text-primary)' }}>{item.label}</div>
-                          {item.videoUrls?.length > 0 && (
-                            <div style={{ fontSize: 11, color: 'var(--color-text-muted)' }}>{item.videoUrls.length} URL{item.videoUrls.length > 1 ? 's' : ''}</div>
-                          )}
-                        </div>
-                      </div>
-                    </td>
-                    <td>
-                      {linkedSub ? (
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                          {linkedSub.imageUrl ? (
-                            <img src={linkedSub.imageUrl} alt={linkedSub.name} style={{ width: 24, height: 24, borderRadius: 6, objectFit: 'cover' }} />
+                    <tr key={item.id}>
+                      <td style={{ color: 'var(--color-text-muted)', fontSize: 12 }}>{idx + 1}</td>
+                      <td>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                          {item.imageUrl ? (
+                            <img src={item.imageUrl} alt={item.label} style={{ width: 46, height: 32, borderRadius: 6, objectFit: 'cover', flexShrink: 0 }} onError={e => { e.target.style.display = 'none'; }} />
                           ) : (
-                            <div style={{ width: 24, height: 24, borderRadius: 6, background: 'var(--color-primary)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 700 }}>{linkedSub.name.charAt(0).toUpperCase()}</div>
+                            <div style={{ width: 46, height: 32, borderRadius: 6, flexShrink: 0, background: 'linear-gradient(135deg, rgba(34,197,94,0.2) 0%, rgba(22,163,74,0.15) 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid rgba(34,197,94,0.2)' }}>
+                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4ADE80" strokeWidth="2"><polygon points="5 3 19 12 5 21 5 3" /></svg>
+                            </div>
                           )}
                           <div>
-                            <div style={{ fontWeight: 600, fontSize: 13, color: 'var(--color-text-primary)' }}>{linkedSub.name}</div>
-                            <div style={{ display: 'flex', gap: 3, flexWrap: 'wrap', marginTop: 1 }}>
-                              {(Array.isArray(linkedSub.categories) ? linkedSub.categories : [linkedSub.categories]).filter(Boolean).map(cat => (
-                                <span key={cat} className="badge badge-primary" style={{ fontSize: 9, padding: '1px 6px' }}>{cat}</span>
-                              ))}
-                            </div>
+                            <div style={{ fontWeight: 600, fontSize: 13.5, color: 'var(--color-text-primary)' }}>{item.label}</div>
+                            {item.videoUrls?.length > 0 && (
+                              <div style={{ fontSize: 11, color: 'var(--color-text-muted)' }}>{item.videoUrls.length} URL{item.videoUrls.length > 1 ? 's' : ''}</div>
+                            )}
                           </div>
                         </div>
-                      ) : (
-                        <span style={{ color: 'var(--color-text-muted)', fontSize: 13 }}>—</span>
-                      )}
-                    </td>
+                      </td>
+                      <td>
+                        {linkedSub ? (
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                            {linkedSub.imageUrl ? (
+                              <img src={linkedSub.imageUrl} alt={linkedSub.name} style={{ width: 24, height: 24, borderRadius: 6, objectFit: 'cover' }} />
+                            ) : (
+                              <div style={{ width: 24, height: 24, borderRadius: 6, background: 'var(--color-primary)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 700 }}>{linkedSub.name.charAt(0).toUpperCase()}</div>
+                            )}
+                            <div>
+                              <div style={{ fontWeight: 600, fontSize: 13, color: 'var(--color-text-primary)' }}>{linkedSub.name}</div>
+                              <div style={{ display: 'flex', gap: 3, flexWrap: 'wrap', marginTop: 1 }}>
+                                {(Array.isArray(linkedSub.categories) ? linkedSub.categories : [linkedSub.categories]).filter(Boolean).map(cat => (
+                                  <span key={cat} className="badge badge-primary" style={{ fontSize: 9, padding: '1px 6px' }}>{cat}</span>
+                                ))}
+                              </div>
+                            </div>
+                          </div>
+                        ) : (
+                          <span style={{ color: 'var(--color-text-muted)', fontSize: 13 }}>—</span>
+                        )}
+                      </td>
 
-                    <td>
-                      <span className={`badge ${item.highlights ? 'badge-success' : 'badge-warning'}`}>{item.highlights ? 'Yes' : 'No'}</span>
-                    </td>
-                    <td>
-                      <span className={`badge ${item.status === 'Active' ? 'badge-success' : 'badge-warning'}`}>{item.status || 'Inactive'}</span>
-                    </td>
-                    <td style={{ color: 'var(--color-text-muted)', whiteSpace: 'nowrap', fontSize: 13 }}>{fmtDate(item.createdAt)}</td>
-                    <td>
-                      <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
-                        <button className="btn btn-outline btn-sm" style={{ padding: '5px 10px' }} onClick={() => openEdit(item)} title="Edit">
-                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-                        </button>
-                        <button className="btn btn-sm" style={{ padding: '5px 10px', background: 'rgba(239,68,68,0.1)', color: '#f87171', border: '1px solid rgba(239,68,68,0.2)' }} onClick={() => { setDeleteItem(item); setDeleteOpen(true); }} title="Delete">
-                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
+                      <td>
+                        <span className={`badge ${item.highlights ? 'badge-success' : 'badge-warning'}`}>{item.highlights ? 'Yes' : 'No'}</span>
+                      </td>
+                      <td>
+                        <span className={`badge ${item.status === 'Active' ? 'badge-success' : 'badge-warning'}`}>{item.status || 'Inactive'}</span>
+                      </td>
+                      <td style={{ color: 'var(--color-text-muted)', whiteSpace: 'nowrap', fontSize: 13 }}>{fmtDate(item.createdAt)}</td>
+                      <td>
+                        <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
+                          <button className="btn btn-outline btn-sm" style={{ padding: '5px 10px' }} onClick={() => openEdit(item)} title="Edit">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" /></svg>
+                          </button>
+                          <button className="btn btn-sm" style={{ padding: '5px 10px', background: 'rgba(239,68,68,0.1)', color: '#f87171', border: '1px solid rgba(239,68,68,0.2)' }} onClick={() => { setDeleteItem(item); setDeleteOpen(true); }} title="Delete">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" /><path d="M10 11v6M14 11v6" /><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" /></svg>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
                   );
                 })}
               </tbody>

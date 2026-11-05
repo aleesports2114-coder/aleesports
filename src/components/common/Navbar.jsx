@@ -18,7 +18,7 @@ export default function Navbar({ onMenuToggle, isCollapsed }) {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const pageInfo = pageTitles[location.pathname] || { title: 'Task Pilot', sub: '' };
+  const pageInfo = pageTitles[location.pathname] || { title: 'Alee Sport', sub: '' };
 
   useEffect(() => {
     const html = document.documentElement;
