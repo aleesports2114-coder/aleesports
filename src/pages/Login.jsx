@@ -62,16 +62,26 @@ function LoginLoading() {
 }
 
 // ── Login Page ────────────────────────────────────────────────────────────────
+const ADMIN_EMAIL    = 'alee@sports.com';
+const ADMIN_PASSWORD = 'alee1234';
+
 export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loggingIn, setLoggingIn] = useState(false);
+  const [error, setError] = useState('');
   const navigate = useNavigate();
 
   const handleLogin = (e) => {
     e.preventDefault();
+    setError('');
+
+    if (email.trim() !== ADMIN_EMAIL || password !== ADMIN_PASSWORD) {
+      setError('Invalid email or password. Please try again.');
+      return;
+    }
+
     setLoggingIn(true);
-    // Show loading for 1.5s then navigate
     setTimeout(() => {
       localStorage.setItem('taskpilot-auth', 'true');
       navigate('/');
@@ -98,6 +108,26 @@ export default function Login() {
           </p>
 
           <form onSubmit={handleLogin}>
+            {error && (
+              <div style={{
+                background: 'rgba(239,68,68,0.1)',
+                border: '1px solid rgba(239,68,68,0.3)',
+                borderRadius: '10px',
+                padding: '12px 16px',
+                marginBottom: '20px',
+                color: '#f87171',
+                fontSize: '14px',
+                fontWeight: 500,
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+              }}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                  <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+                </svg>
+                {error}
+              </div>
+            )}
             <div className="form-group" style={{ marginBottom: '24px' }}>
               <label className="form-label" style={{ fontSize: '14px', marginBottom: '10px' }}>Email address</label>
               <div className="input-with-icon">
@@ -111,7 +141,7 @@ export default function Login() {
                   style={{ padding: '14px 16px 14px 48px', fontSize: '15px' }}
                   placeholder="Email"
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => { setEmail(e.target.value); setError(''); }}
                   required
                 />
               </div>
@@ -133,7 +163,7 @@ export default function Login() {
                   style={{ padding: '14px 16px 14px 48px', fontSize: '15px' }}
                   placeholder="Password"
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={(e) => { setPassword(e.target.value); setError(''); }}
                   required
                 />
               </div>
