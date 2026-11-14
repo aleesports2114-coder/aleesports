@@ -36,21 +36,23 @@ function setCorsHeaders(res) {
   res.setHeader("Access-Control-Allow-Credentials", true);
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Accept, Authorization, x-api-token, x-secret-token, token");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Accept, Authorization");
 }
 
 // ── Secret Token Authentication ─────────────────────────────────────────────
+// Hard-coded Bearer Token — only Authorization: Bearer <token> is accepted.
 
-export const DEFAULT_SECRET_TOKEN = "alee_sports_secret_token_2026";
-const VALID_SECRET_TOKENS = [
-  process.env.API_SECRET_TOKEN,
-  DEFAULT_SECRET_TOKEN,
-  "alee-sports-secret-token-2026",
-].filter(Boolean);
+export const BEARER_TOKEN = "alee_sports_2026_secure";
+
+export function extractBearerToken(req) {
+  const authHeader = req.headers?.["authorization"] || "";
+  if (!authHeader.toLowerCase().startsWith("bearer ")) return null;
+  return authHeader.slice(7).trim();
+}
 
 export function isValidSecretToken(token) {
   if (!token || typeof token !== "string") return false;
-  return VALID_SECRET_TOKENS.includes(token.trim());
+  return token.trim() === BEARER_TOKEN;
 }
 
 export async function parseRequestBody(req) {
@@ -83,26 +85,6 @@ export async function parseRequestBody(req) {
       resolve({});
     }
   });
-}
-
-export function extractSecretToken(req, body) {
-  return (
-    body?.token ||
-    body?.secret_token ||
-    body?.secretToken ||
-    body?.auth_token ||
-    body?.authToken ||
-    body?.apiKey ||
-    body?.key ||
-    req.headers?.["x-api-token"] ||
-    req.headers?.["x-secret-token"] ||
-    req.headers?.["token"] ||
-    (req.headers?.["authorization"]
-      ? req.headers["authorization"].replace(/^Bearer\s+/i, "").trim()
-      : null) ||
-    req.query?.token ||
-    req.query?.secret_token
-  );
 }
 
 // ── Nested Builder ──────────────────────────────────────────────────────────────
@@ -484,11 +466,11 @@ export default async function handler(req, res) {
 
     // If client is requesting data (GET, or POST to retrieve data):
     if (req.method === "GET" || (!isDeviceRegistration && !isDataWrite && req.method === "POST")) {
-      const token = extractSecretToken(req, body);
+      const token = extractBearerToken(req);
       if (!isValidSecretToken(token)) {
         return res.status(401).json({
           success: false,
-          error: "Unauthorized: Invalid or missing secret token. Please provide the secret token in the request body.",
+          error: "Unauthorized: Missing or invalid Bearer token. Set header: Authorization: Bearer alee_sports_2026_secure",
         });
       }
 

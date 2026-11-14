@@ -18,18 +18,19 @@ function getFirebaseApp() {
 
 export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
 
   if (req.method === "OPTIONS") return res.status(200).end();
 
-  const token =
-    req.body?.token ||
-    req.body?.secret_token ||
-    req.headers?.["x-api-token"] ||
-    req.headers?.["token"] ||
-    req.query?.token;
+  // ── Bearer Token Auth ─────────────────────────────────────────────────────
+  const BEARER_TOKEN = "alee_sports_2026_secure";
+  const authHeader = req.headers?.["authorization"] || "";
+  const token = authHeader.toLowerCase().startsWith("bearer ")
+    ? authHeader.slice(7).trim()
+    : null;
 
-  if (token !== "alee_sports_secret_token_2026" && token !== "alee-sports-secret-token-2026") {
-    return res.status(401).json({ error: "Unauthorized: Invalid or missing token" });
+  if (token !== BEARER_TOKEN) {
+    return res.status(401).json({ error: "Unauthorized: Missing or invalid Bearer token. Set header: Authorization: Bearer alee_sports_2026_secure" });
   }
 
   try {
