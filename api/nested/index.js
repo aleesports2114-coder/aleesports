@@ -36,7 +36,73 @@ function setCorsHeaders(res) {
   res.setHeader("Access-Control-Allow-Credentials", true);
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Accept");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Accept, Authorization, x-api-token, x-secret-token, token");
+}
+
+// ── Secret Token Authentication ─────────────────────────────────────────────
+
+export const DEFAULT_SECRET_TOKEN = "alee_sports_secret_token_2026";
+const VALID_SECRET_TOKENS = [
+  process.env.API_SECRET_TOKEN,
+  DEFAULT_SECRET_TOKEN,
+  "alee-sports-secret-token-2026",
+].filter(Boolean);
+
+export function isValidSecretToken(token) {
+  if (!token || typeof token !== "string") return false;
+  return VALID_SECRET_TOKENS.includes(token.trim());
+}
+
+export async function parseRequestBody(req) {
+  if (req.body && typeof req.body === "object" && Object.keys(req.body).length > 0) {
+    return req.body;
+  }
+  if (typeof req.body === "string" && req.body.trim()) {
+    try {
+      return JSON.parse(req.body);
+    } catch (_) {
+      return {};
+    }
+  }
+  return new Promise((resolve) => {
+    try {
+      let raw = "";
+      req.on("data", (chunk) => {
+        raw += chunk;
+      });
+      req.on("end", () => {
+        if (!raw || !raw.trim()) return resolve({});
+        try {
+          resolve(JSON.parse(raw));
+        } catch (_) {
+          resolve({});
+        }
+      });
+      req.on("error", () => resolve({}));
+    } catch (_) {
+      resolve({});
+    }
+  });
+}
+
+export function extractSecretToken(req, body) {
+  return (
+    body?.token ||
+    body?.secret_token ||
+    body?.secretToken ||
+    body?.auth_token ||
+    body?.authToken ||
+    body?.apiKey ||
+    body?.key ||
+    req.headers?.["x-api-token"] ||
+    req.headers?.["x-secret-token"] ||
+    req.headers?.["token"] ||
+    (req.headers?.["authorization"]
+      ? req.headers["authorization"].replace(/^Bearer\s+/i, "").trim()
+      : null) ||
+    req.query?.token ||
+    req.query?.secret_token
+  );
 }
 
 // ── Nested Builder ──────────────────────────────────────────────────────────────
@@ -394,7 +460,41 @@ export default async function handler(req, res) {
   if (req.method === "OPTIONS") return res.status(200).end();
 
   try {
-    if (req.method === "GET")  return await handleGet(req, res);
+    const body = await parseRequestBody(req);
+    req.body = body;
+
+    // Detect if this is a Flutter device registration or Category/Video write payload
+    const isDeviceRegistration =
+      req.method === "POST" &&
+      !Array.isArray(body) &&
+      body.deviceId &&
+      body.platform &&
+      !body.category_name &&
+      !body.subcategories &&
+      !body.type;
+
+    const isDataWrite =
+      req.method === "POST" &&
+      (Array.isArray(body) ||
+        Array.isArray(body?.videos) ||
+        Array.isArray(body?.categories) ||
+        body.category_name ||
+        body.subcategories ||
+        body.type);
+
+    // If client is requesting data (GET, or POST to retrieve data):
+    if (req.method === "GET" || (!isDeviceRegistration && !isDataWrite && req.method === "POST")) {
+      const token = extractSecretToken(req, body);
+      if (!isValidSecretToken(token)) {
+        return res.status(401).json({
+          success: false,
+          error: "Unauthorized: Invalid or missing secret token. Please provide the secret token in the request body.",
+        });
+      }
+
+      return await handleGet(req, res);
+    }
+
     if (req.method === "POST") return await handlePost(req, res);
     return res.status(405).json({ error: "Method not allowed. Use GET or POST." });
   } catch (error) {

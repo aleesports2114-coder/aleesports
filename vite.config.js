@@ -16,18 +16,16 @@ function localApiPlugin() {
           url === '/nested-content/'
         ) {
           try {
-            // Read JSON body for POST/PUT/PATCH
+            // Read JSON body if present
             let body = {};
-            if (req.method === 'POST' || req.method === 'PUT' || req.method === 'PATCH') {
-              const chunks = [];
-              for await (const chunk of req) chunks.push(chunk);
-              const raw = Buffer.concat(chunks).toString('utf8');
-              if (raw && raw.trim()) {
-                try {
-                  body = JSON.parse(raw);
-                } catch {
-                  body = {};
-                }
+            const chunks = [];
+            for await (const chunk of req) chunks.push(chunk);
+            const raw = Buffer.concat(chunks).toString('utf8');
+            if (raw && raw.trim()) {
+              try {
+                body = JSON.parse(raw);
+              } catch {
+                body = {};
               }
             }
             req.body = body;

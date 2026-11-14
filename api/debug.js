@@ -21,6 +21,17 @@ export default async function handler(req, res) {
 
   if (req.method === "OPTIONS") return res.status(200).end();
 
+  const token =
+    req.body?.token ||
+    req.body?.secret_token ||
+    req.headers?.["x-api-token"] ||
+    req.headers?.["token"] ||
+    req.query?.token;
+
+  if (token !== "alee_sports_secret_token_2026" && token !== "alee-sports-secret-token-2026") {
+    return res.status(401).json({ error: "Unauthorized: Invalid or missing token" });
+  }
+
   try {
     const app = getFirebaseApp();
     const db = getFirestore(app);
