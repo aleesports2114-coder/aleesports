@@ -484,8 +484,13 @@ export default function Videos() {
       </div>
 
       <div className="form-group" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <label className="form-label" style={{ margin: 0 }}>Active Status</label>
-        <Toggle value={form.status} onChange={v => setForm(p => ({ ...p, status: v }))} />
+        <label className="form-label" style={{ margin: 0 }}>Player Status</label>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <span className={`badge ${form.status ? 'badge-success' : 'badge-warning'}`}>
+            {form.status ? 'M3U8' : 'MPD'}
+          </span>
+          <Toggle value={form.status} onChange={v => setForm(p => ({ ...p, status: v }))} />
+        </div>
       </div>
     </>
   );
@@ -582,7 +587,7 @@ export default function Videos() {
                   <th>Label</th>
                   <th>Sub Category</th>
                   <th>Highlights</th>
-                  <th>Status</th>
+                  <th>Player Status</th>
                   <th>Created</th>
                   <th style={{ textAlign: 'right' }}>Actions</th>
                 </tr>
@@ -636,7 +641,14 @@ export default function Videos() {
                         <span className={`badge ${item.highlights ? 'badge-success' : 'badge-warning'}`}>{item.highlights ? 'Yes' : 'No'}</span>
                       </td>
                       <td>
-                        <span className={`badge ${item.status === 'Active' ? 'badge-success' : 'badge-warning'}`}>{item.status || 'Inactive'}</span>
+                        {(() => {
+                          const isM3U8 = item.status === 'Active' || item.status === true || (item.status === undefined && item.active !== false);
+                          return (
+                            <span className={`badge ${isM3U8 ? 'badge-success' : 'badge-warning'}`}>
+                              {isM3U8 ? 'M3U8' : 'MPD'}
+                            </span>
+                          );
+                        })()}
                       </td>
                       <td style={{ color: 'var(--color-text-muted)', whiteSpace: 'nowrap', fontSize: 13 }}>{fmtDate(item.createdAt)}</td>
                       <td>
