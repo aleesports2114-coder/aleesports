@@ -684,6 +684,8 @@ input, textarea, select { font-family: inherit; font-size: inherit; }
   outline: none;
   background: rgba(255,255,255,0.06);
 }
+select.input { color-scheme: dark; }
+select.input option { background: var(--color-surface); color: var(--color-text-primary); }
 .input-with-icon { position: relative; }
 .input-with-icon .input { padding-left: 42px; }
 .input-icon {
@@ -710,6 +712,9 @@ input, textarea, select { font-family: inherit; font-size: inherit; }
 }
 :root:not(.dark) .input:focus {
   background: #ffffff;
+}
+:root:not(.dark) select.input {
+  color-scheme: light;
 }
 
 /* ─── Badges ─────────────────────────────────────────────────────────────── */
