@@ -1,20 +1,9 @@
 import { useState, useEffect } from 'react';
-import {
-  collection,
-  addDoc,
-  getDocs,
-  updateDoc,
-  deleteDoc,
-  doc,
-  serverTimestamp,
-  query,
-  orderBy,
-} from 'firebase/firestore';
-import { db } from '../../firebase';
+import { apiGet, apiPost, apiPut, apiDelete } from '../../services/api';
 import Modal from '../common/Modal';
 import ConfirmDelete from '../common/ConfirmDelete';
 
-const COLLECTION  = 'alerts';
+const API_PATH    = '/api/alerts';
 const EMPTY_FORM  = { label: '', url: '', thumbnailUrl: '', active: false };
 
 /* ─── Toggle Switch ─────────────────────────────────────────────────────────── */
@@ -80,13 +69,12 @@ export default function Alerts() {
   const [loading, setLoading] = useState(true);
   const [saving,  setSaving]  = useState(false);
 
-  // ─── Fetch from Firestore ─────────────────────────────────────────────────────
+  // ─── Fetch from MongoDB ─────────────────────────────────────────────────────
   const fetchAlerts = async () => {
     setLoading(true);
     try {
-      const q    = query(collection(db, COLLECTION), orderBy('createdAt', 'desc'));
-      const snap = await getDocs(q);
-      setItems(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+      const res = await apiGet(API_PATH);
+      setItems(res.data || []);
     } catch (err) {
       console.error('Fetch error:', err);
     } finally {
@@ -102,12 +90,11 @@ export default function Alerts() {
     if (!form.label.trim()) return;
     setSaving(true);
     try {
-      await addDoc(collection(db, COLLECTION), {
+      await apiPost(API_PATH, {
         label:        form.label.trim(),
         url:          form.url.trim(),
         thumbnailUrl: form.thumbnailUrl.trim(),
         active:       form.active,
-        createdAt:    serverTimestamp(),
       });
       setForm(EMPTY_FORM);
       setCreateOpen(false);
@@ -132,7 +119,7 @@ export default function Alerts() {
     if (!form.label.trim() || !editItem) return;
     setSaving(true);
     try {
-      await updateDoc(doc(db, COLLECTION, editItem.id), {
+      await apiPut(`${API_PATH}?id=${encodeURIComponent(editItem.id)}`, {
         label:        form.label.trim(),
         url:          form.url.trim(),
         thumbnailUrl: form.thumbnailUrl.trim(),
@@ -152,7 +139,7 @@ export default function Alerts() {
   const handleDelete = async () => {
     if (!deleteItem) return;
     try {
-      await deleteDoc(doc(db, COLLECTION, deleteItem.id));
+      await apiDelete(`${API_PATH}?id=${encodeURIComponent(deleteItem.id)}`);
       setDeleteOpen(false);
       setDeleteItem(null);
       await fetchAlerts();

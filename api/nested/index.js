@@ -4,16 +4,20 @@ import {
   collection,
   getDocs,
   getDoc,
-  addDoc,
-  updateDoc,
   setDoc,
   doc,
-  query,
-  where,
   serverTimestamp,
 } from "firebase/firestore";
+import {
+  connectMongo,
+  Category,
+  SubCategory,
+  Video,
+  serializeDoc,
+  parseRequestBody,
+} from "../_lib/mongo.js";
 
-// ── Firebase Init ───────────────────────────────────────────────────────────────
+// ── Firebase Init (Notifications / deviceTokens only) ─────────────────────────
 
 const firebaseConfig = {
   apiKey: "AIzaSyA5ia6m2CldgcXtxbfGRKZMLIfn6I4HgvA",
@@ -55,37 +59,7 @@ export function isValidSecretToken(token) {
   return token.trim() === BEARER_TOKEN;
 }
 
-export async function parseRequestBody(req) {
-  if (req.body && typeof req.body === "object" && Object.keys(req.body).length > 0) {
-    return req.body;
-  }
-  if (typeof req.body === "string" && req.body.trim()) {
-    try {
-      return JSON.parse(req.body);
-    } catch (_) {
-      return {};
-    }
-  }
-  return new Promise((resolve) => {
-    try {
-      let raw = "";
-      req.on("data", (chunk) => {
-        raw += chunk;
-      });
-      req.on("end", () => {
-        if (!raw || !raw.trim()) return resolve({});
-        try {
-          resolve(JSON.parse(raw));
-        } catch (_) {
-          resolve({});
-        }
-      });
-      req.on("error", () => resolve({}));
-    } catch (_) {
-      resolve({});
-    }
-  });
-}
+export { parseRequestBody };
 
 // ── Nested Builder ──────────────────────────────────────────────────────────────
 // Returns ONLY { app_name, videos: [ Category -> SubCategories -> Videos ] }
@@ -93,15 +67,11 @@ export async function parseRequestBody(req) {
 // Matching rules:
 //   SubCategory -> Category : subCategory.categories[].includes(category.name)
 //   Video -> SubCategory    : video.subCategoryId === subCategory.id
-//
-// A SubCategory shared across multiple Categories appears under each one,
-// along with its videos (with the correct category_id per parent).
 
 function buildCleanNested({ categories, subCategories, videos }) {
   return categories
     .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
     .map((cat) => {
-      // SubCategories linked to this Category
       const linkedSubs = subCategories
         .filter((sub) => {
           const catsArr = Array.isArray(sub.categories) ? sub.categories : [];
@@ -110,12 +80,10 @@ function buildCleanNested({ categories, subCategories, videos }) {
         .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
 
       const subcategories = linkedSubs.map((sub) => {
-        // Videos linked to this SubCategory
         const linkedVideos = videos
           .filter((vid) => vid.subCategoryId === sub.id)
           .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
           .map((vid) => {
-            // Resolve primary stream URL
             const rawUrls = vid.videoUrls;
             let streamUrl = null;
             if (Array.isArray(rawUrls) && rawUrls.length > 0 && rawUrls[0]) {
@@ -124,29 +92,27 @@ function buildCleanNested({ categories, subCategories, videos }) {
               streamUrl = rawUrls.trim();
             }
 
-            // Required video fields
             const videoObj = {
-              id:             vid.id,
-              category_id:    cat.id,
+              id: vid.id,
+              category_id: cat.id,
               subcategory_id: sub.id,
-              label:          vid.label       || "",
-              thumbnail:      vid.imageUrl    || vid.thumbnail || "",
-              url:            streamUrl       || vid.url       || null,
-              description:    vid.description ?? "-",
-              highlights:     Boolean(vid.highlights),
+              label: vid.label || "",
+              thumbnail: vid.imageUrl || vid.thumbnail || "",
+              url: streamUrl || vid.url || null,
+              description: vid.description ?? "-",
+              highlights: Boolean(vid.highlights),
             };
 
-            // Include videoUrls only when the field exists in Firestore
             if (Array.isArray(rawUrls)) {
               videoObj.videoUrls = rawUrls;
             } else if (typeof rawUrls === "string" && rawUrls.trim()) {
               videoObj.videoUrls = [rawUrls.trim()];
             }
 
-            // Conditional ClearKey DRM functionality:
-            // When Active Status = TRUE  -> Exclude clearKey1 & clearKey2 from API response
-            // When Active Status = FALSE -> Include clearKey1 & clearKey2 with actual saved values
-            const isActive = vid.status === 'Active' || vid.status === true || (vid.status === undefined && vid.active !== false);
+            const isActive =
+              vid.status === "Active" ||
+              vid.status === true ||
+              (vid.status === undefined && vid.active !== false);
             if (!isActive) {
               videoObj.clearKey1 = vid.clearKey1 ?? "";
               videoObj.clearKey2 = vid.clearKey2 ?? "";
@@ -156,44 +122,37 @@ function buildCleanNested({ categories, subCategories, videos }) {
           });
 
         return {
-          subcategory_id:        sub.id,
-          subcategory_name:      sub.name     || "",
+          subcategory_id: sub.id,
+          subcategory_name: sub.name || "",
           subcategory_thumbnail: sub.imageUrl || sub.thumbnail || "",
-          videos:                linkedVideos,
+          videos: linkedVideos,
         };
       });
 
       return {
-        category_id:   cat.id,
+        category_id: cat.id,
         category_name: cat.name || "",
-        subcategories: subcategories,
+        subcategories,
       };
     });
 }
 
-// ── POST: Nested Category → SubCategories → Videos ──────────────────────────
-// Saves/finds each level and links them correctly.
+// ── POST: Nested Category → SubCategories → Videos (MongoDB) ─────────────────
 
-async function handleNestedPost(db, categoryObj) {
+async function handleNestedPost(categoryObj) {
   const catName = categoryObj.category_name || categoryObj.name;
   if (!catName) throw new Error("category_name or name is required");
 
   // 1. Category — find existing or create new
-  const catQuery = query(collection(db, "categories"), where("name", "==", catName));
-  const catSnap  = await getDocs(catQuery);
-  let catId = "";
-
-  if (!catSnap.empty) {
-    catId = catSnap.docs[0].id;
-  } else {
-    const catRef = await addDoc(collection(db, "categories"), {
-      name:      catName,
-      imageUrl:  categoryObj.category_thumbnail || categoryObj.imageUrl || "",
-      order:     categoryObj.order ?? 0,
-      createdAt: serverTimestamp(),
+  let catDoc = await Category.findOne({ name: catName });
+  if (!catDoc) {
+    catDoc = await Category.create({
+      name: catName,
+      imageUrl: categoryObj.category_thumbnail || categoryObj.imageUrl || "",
+      order: categoryObj.order ?? 0,
     });
-    catId = catRef.id;
   }
+  const catId = String(catDoc._id);
 
   const createdSubs = [];
   const subs = Array.isArray(categoryObj.subcategories) ? categoryObj.subcategories : [];
@@ -203,29 +162,22 @@ async function handleNestedPost(db, categoryObj) {
     if (!subName) continue;
 
     // 2. SubCategory — find existing or create; update categories[] if needed
-    const subQuery = query(collection(db, "subCategories"), where("name", "==", subName));
-    const subSnap  = await getDocs(subQuery);
-    let subId = "";
-
-    if (!subSnap.empty) {
-      const subDoc = subSnap.docs[0];
-      subId = subDoc.id;
-      const existingCats = Array.isArray(subDoc.data().categories) ? subDoc.data().categories : [];
+    let subDoc = await SubCategory.findOne({ name: subName });
+    if (subDoc) {
+      const existingCats = Array.isArray(subDoc.categories) ? subDoc.categories : [];
       if (!existingCats.includes(catName)) {
-        await updateDoc(doc(db, "subCategories", subId), {
-          categories: [...existingCats, catName],
-        });
+        subDoc.categories = [...existingCats, catName];
+        await subDoc.save();
       }
     } else {
-      const subRef = await addDoc(collection(db, "subCategories"), {
-        name:      subName,
-        imageUrl:  sub.subcategory_thumbnail || sub.imageUrl || "",
+      subDoc = await SubCategory.create({
+        name: subName,
+        imageUrl: sub.subcategory_thumbnail || sub.imageUrl || "",
         categories: [catName],
-        order:     sub.order ?? 0,
-        createdAt: serverTimestamp(),
+        order: sub.order ?? 0,
       });
-      subId = subRef.id;
     }
+    const subId = String(subDoc._id);
 
     const createdVideos = [];
     const vids = Array.isArray(sub.videos) ? sub.videos : [];
@@ -234,47 +186,43 @@ async function handleNestedPost(db, categoryObj) {
       const vidLabel = vid.label;
       if (!vidLabel) continue;
 
-      const rawUrls  = vid.videoUrls || (vid.url ? [vid.url] : []);
-      const videoUrls = Array.isArray(rawUrls) ? rawUrls.filter(Boolean) : [rawUrls].filter(Boolean);
+      const rawUrls = vid.videoUrls || (vid.url ? [vid.url] : []);
+      const videoUrls = Array.isArray(rawUrls)
+        ? rawUrls.filter(Boolean)
+        : [rawUrls].filter(Boolean);
 
       // 3. Video — find existing or create
-      const vidQuery = query(
-        collection(db, "videos"),
-        where("subCategoryId", "==", subId),
-        where("label", "==", vidLabel)
-      );
-      const vidSnap = await getDocs(vidQuery);
-      let vidId = "";
-
-      if (!vidSnap.empty) {
-        vidId = vidSnap.docs[0].id;
-      } else {
-        const vidRef = await addDoc(collection(db, "videos"), {
-          label:         vidLabel,
-          imageUrl:      vid.thumbnail || vid.imageUrl || "",
-          videoUrls:     videoUrls,
-          clearKey1:     vid.clearKey1 || "",
-          clearKey2:     vid.clearKey2 || "",
+      let vidDoc = await Video.findOne({ subCategoryId: subId, label: vidLabel });
+      if (!vidDoc) {
+        vidDoc = await Video.create({
+          label: vidLabel,
+          imageUrl: vid.thumbnail || vid.imageUrl || "",
+          videoUrls,
+          clearKey1: vid.clearKey1 || "",
+          clearKey2: vid.clearKey2 || "",
           subCategoryId: subId,
-          description:   vid.description ?? "-",
-          highlights:    Boolean(vid.highlights),
-          order:         vid.order ?? 0,
-          createdAt:     serverTimestamp(),
+          subCategoryName: subName,
+          description: vid.description ?? "-",
+          highlights: Boolean(vid.highlights),
+          order: vid.order ?? 0,
         });
-        vidId = vidRef.id;
       }
+      const vidId = String(vidDoc._id);
 
-      const isVidActive = vid.status === 'Active' || vid.status === true || (vid.status === undefined && vid.active !== false);
+      const isVidActive =
+        vid.status === "Active" ||
+        vid.status === true ||
+        (vid.status === undefined && vid.active !== false);
       const createdVidObj = {
-        id:             vidId,
-        category_id:    catId,
+        id: vidId,
+        category_id: catId,
         subcategory_id: subId,
-        label:          vidLabel,
-        thumbnail:      vid.thumbnail || vid.imageUrl || "",
-        url:            vid.url || videoUrls[0] || null,
-        videoUrls:      videoUrls,
-        description:    vid.description ?? "-",
-        highlights:     Boolean(vid.highlights),
+        label: vidLabel,
+        thumbnail: vid.thumbnail || vid.imageUrl || "",
+        url: vid.url || videoUrls[0] || null,
+        videoUrls,
+        description: vid.description ?? "-",
+        highlights: Boolean(vid.highlights),
       };
       if (!isVidActive) {
         createdVidObj.clearKey1 = vid.clearKey1 || "";
@@ -284,15 +232,15 @@ async function handleNestedPost(db, categoryObj) {
     }
 
     createdSubs.push({
-      subcategory_id:        subId,
-      subcategory_name:      subName,
+      subcategory_id: subId,
+      subcategory_name: subName,
       subcategory_thumbnail: sub.subcategory_thumbnail || sub.imageUrl || "",
-      videos:                createdVideos,
+      videos: createdVideos,
     });
   }
 
   return {
-    category_id:   catId,
+    category_id: catId,
     category_name: catName,
     subcategories: createdSubs,
   };
@@ -307,45 +255,51 @@ async function handlePost(req, res) {
     return res.status(400).json({ error: "JSON body required" });
   }
 
-  const app = getFirebaseApp();
-  const db  = getFirestore(app);
-
-  // ── Case 0: Flutter device-token registration { token, deviceId, platform } ─
+  // ── Case 0: Flutter device-token registration { token, deviceId, platform } (Firestore) ─
   if (
     !Array.isArray(body) &&
     (body.token !== undefined || body.deviceId !== undefined || body.platform !== undefined) &&
-    !body.category_name && !body.subcategories && !body.type
+    !body.category_name &&
+    !body.subcategories &&
+    !body.type
   ) {
     const { token, deviceId, platform } = body;
 
-    // Validate required fields
-    if (!token)    return res.status(400).json({ success: false, message: "token is required" });
+    if (!token) return res.status(400).json({ success: false, message: "token is required" });
     if (!deviceId) return res.status(400).json({ success: false, message: "deviceId is required" });
     if (!platform) return res.status(400).json({ success: false, message: "platform is required" });
 
-    const docRef  = doc(db, "deviceTokens", deviceId);
-    const docSnap = await getDoc(docRef);
-    const isNew   = !docSnap.exists();
+    const normalizedPlatform = String(platform).trim().toLowerCase();
+    if (normalizedPlatform !== "android") {
+      return res.status(400).json({
+        success: false,
+        message: "Only android devices can be registered",
+      });
+    }
 
-    // Build the write payload — always update token/platform/updatedAt;
-    // only set createdAt when creating a new document.
+    const db = getFirestore(getFirebaseApp());
+    const docRef = doc(db, "deviceTokens", deviceId);
+    const docSnap = await getDoc(docRef);
+    const isNew = !docSnap.exists();
+
     const writeData = {
       token,
       deviceId,
-      platform,
+      platform: "android",
       updatedAt: serverTimestamp(),
       ...(isNew ? { createdAt: serverTimestamp() } : {}),
     };
 
-    // merge: true means existing fields not listed here won't be deleted
     await setDoc(docRef, writeData, { merge: true });
 
     return res.status(200).json({
       success: true,
       message: "Device token registered successfully",
-      data: { token, deviceId, platform },
+      data: { token, deviceId, platform: "android" },
     });
   }
+
+  await connectMongo();
 
   // ── Case A: Array or wrapper object (videos/categories array) ────────────
   let itemsToProcess = null;
@@ -360,22 +314,22 @@ async function handlePost(req, res) {
   if (itemsToProcess) {
     const results = [];
     for (const item of itemsToProcess) {
-      results.push(await handleNestedPost(db, item));
+      results.push(await handleNestedPost(item));
     }
     return res.status(201).json({
       success: true,
       message: `${results.length} category/categories saved`,
-      data:    results,
+      data: results,
     });
   }
 
   // ── Case B: Single nested category object ────────────────────────────────
   if (body.category_name || body.subcategories) {
-    const created = await handleNestedPost(db, body);
+    const created = await handleNestedPost(body);
     return res.status(201).json({
       success: true,
       message: "Category, subcategories & videos saved",
-      data:    created,
+      data: created,
     });
   }
 
@@ -384,53 +338,60 @@ async function handlePost(req, res) {
 
   if (!type) {
     return res.status(400).json({
-      error: "Payload must be a nested category object, an array of categories, or include 'type': 'category' | 'subCategory' | 'video'",
+      error:
+        "Payload must be a nested category object, an array of categories, or include 'type': 'category' | 'subCategory' | 'video'",
     });
   }
 
-  let collectionName = "";
-  let docData        = {};
+  let savedDoc = null;
 
   if (type === "category") {
     const { name, imageUrl = "", order = 0 } = fields;
     if (!name) return res.status(400).json({ error: "'name' is required" });
-    collectionName = "categories";
-    docData = { name, imageUrl, order, createdAt: serverTimestamp() };
-
+    savedDoc = await Category.create({ name, imageUrl, order });
   } else if (type === "subCategory") {
     const { name, imageUrl = "", categories = [], order = 0 } = fields;
     if (!name) return res.status(400).json({ error: "'name' is required" });
-    if (!Array.isArray(categories) || categories.length === 0)
+    if (!Array.isArray(categories) || categories.length === 0) {
       return res.status(400).json({ error: "'categories' array is required (category names)" });
-    collectionName = "subCategories";
-    docData = { name, imageUrl, categories, order, createdAt: serverTimestamp() };
-
+    }
+    savedDoc = await SubCategory.create({ name, imageUrl, categories, order });
   } else if (type === "video") {
-    const { label, imageUrl = "", videoUrls = [], clearKey1 = "", clearKey2 = "", subCategoryId, description = "", highlights = false, order = 0 } = fields;
-    if (!label)         return res.status(400).json({ error: "'label' is required" });
+    const {
+      label,
+      imageUrl = "",
+      videoUrls = [],
+      clearKey1 = "",
+      clearKey2 = "",
+      subCategoryId,
+      description = "",
+      highlights = false,
+      order = 0,
+    } = fields;
+    if (!label) return res.status(400).json({ error: "'label' is required" });
     if (!subCategoryId) return res.status(400).json({ error: "'subCategoryId' is required" });
-    collectionName = "videos";
-    docData = {
-      label, imageUrl,
-      videoUrls:    Array.isArray(videoUrls) ? videoUrls.filter(Boolean) : [],
-      clearKey1:    clearKey1 || "",
-      clearKey2:    clearKey2 || "",
-      subCategoryId, description,
-      highlights:   Boolean(highlights),
-      order,
-      createdAt:    serverTimestamp(),
-    };
 
+    savedDoc = await Video.create({
+      label,
+      imageUrl,
+      videoUrls: Array.isArray(videoUrls) ? videoUrls.filter(Boolean) : [],
+      clearKey1: clearKey1 || "",
+      clearKey2: clearKey2 || "",
+      subCategoryId,
+      description,
+      highlights: Boolean(highlights),
+      order,
+    });
   } else {
     return res.status(400).json({ error: `Unknown type '${type}'` });
   }
 
-  const docRef = await addDoc(collection(db, collectionName), docData);
+  const serialized = serializeDoc(savedDoc);
   return res.status(201).json({
     success: true,
     message: `${type} saved`,
-    id:      docRef.id,
-    data:    { id: docRef.id, ...docData, createdAt: new Date().toISOString() },
+    id: serialized.id,
+    data: serialized,
   });
 }
 
@@ -445,7 +406,6 @@ export default async function handler(req, res) {
     const body = await parseRequestBody(req);
     req.body = body;
 
-    // Detect if this is a Flutter device registration or Category/Video write payload
     const isDeviceRegistration =
       req.method === "POST" &&
       !Array.isArray(body) &&
@@ -464,13 +424,13 @@ export default async function handler(req, res) {
         body.subcategories ||
         body.type);
 
-    // If client is requesting data (GET, or POST to retrieve data):
     if (req.method === "GET" || (!isDeviceRegistration && !isDataWrite && req.method === "POST")) {
       const token = extractBearerToken(req);
       if (!isValidSecretToken(token)) {
         return res.status(401).json({
           success: false,
-          error: "Unauthorized: Missing or invalid Bearer token. Set header: Authorization: Bearer alee_sports_2026_secure",
+          error:
+            "Unauthorized: Missing or invalid Bearer token. Set header: Authorization: Bearer alee_sports_2026_secure",
         });
       }
 
@@ -485,26 +445,25 @@ export default async function handler(req, res) {
   }
 }
 
-
 // ── GET Handler ───────────────────────────────────────────────────────────────
 
 async function handleGet(req, res) {
-  const app = getFirebaseApp();
-  const db  = getFirestore(app);
-
-  // ── ?type=tokens → return real device tokens from Firestore ─────────────
+  // ── ?type=tokens → return real Android device tokens from Firestore ──────
   if (req.query?.type === "tokens") {
+    const db = getFirestore(getFirebaseApp());
     const tokensSnap = await getDocs(collection(db, "deviceTokens"));
-    const tokens = tokensSnap.docs.map((d) => {
-      const data = d.data();
-      return {
-        token:     data.token,
-        deviceId:  data.deviceId,
-        platform:  data.platform,
-        createdAt: data.createdAt ?? null,
-        updatedAt: data.updatedAt ?? null,
-      };
-    });
+    const tokens = tokensSnap.docs
+      .map((d) => {
+        const data = d.data();
+        return {
+          token: data.token,
+          deviceId: data.deviceId,
+          platform: data.platform,
+          createdAt: data.createdAt ?? null,
+          updatedAt: data.updatedAt ?? null,
+        };
+      })
+      .filter((t) => String(t.platform || "").trim().toLowerCase() === "android");
 
     return res.status(200).json({
       success: true,
@@ -512,22 +471,22 @@ async function handleGet(req, res) {
     });
   }
 
-  // ── Default: return nested content (categories → subcategories → videos) ──
-  const [catSnap, subSnap, vidSnap] = await Promise.all([
-    getDocs(collection(db, "categories")),
-    getDocs(collection(db, "subCategories")),
-    getDocs(collection(db, "videos")),
+  // ── Default: return nested content from MongoDB (categories → subcategories → videos) ──
+  await connectMongo();
+  const [catDocs, subDocs, vidDocs] = await Promise.all([
+    Category.find().lean(),
+    SubCategory.find().lean(),
+    Video.find().lean(),
   ]);
 
-  const categories    = catSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
-  const subCategories = subSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
-  const videos        = vidSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  const categories = catDocs.map(serializeDoc);
+  const subCategories = subDocs.map(serializeDoc);
+  const videos = vidDocs.map(serializeDoc);
 
   const nested = buildCleanNested({ categories, subCategories, videos });
 
   return res.status(200).json({
     app_name: "Alee Sport",
-    videos:   nested,
+    videos: nested,
   });
 }
-

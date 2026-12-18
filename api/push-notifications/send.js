@@ -1,5 +1,5 @@
 import { initializeApp, getApps } from "firebase/app";
-import { getFirestore, collection, getDocs } from "firebase/firestore";
+import { getFirestore, collection, getDocs, addDoc, serverTimestamp } from "firebase/firestore";
 import { GoogleAuth } from "google-auth-library";
 import fs from "fs";
 import path from "path";
@@ -20,6 +20,11 @@ function getClientApp() {
   return getApps()[0];
 }
 
+import { fileURLToPath } from "url";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
 function getServiceAccount() {
   if (process.env.FCM_SERVICE_ACCOUNT_JSON) {
     try {
@@ -31,13 +36,17 @@ function getServiceAccount() {
     }
   }
 
-  try {
-    const saPath = path.resolve(process.cwd(), "api/push-notifications/serviceAccount.json");
-    if (fs.existsSync(saPath)) {
-      const parsed = JSON.parse(fs.readFileSync(saPath, "utf8"));
-      if (parsed && parsed.project_id) return parsed;
-    }
-  } catch (e) {}
+  for (const saPath of [
+    path.resolve(__dirname, "serviceAccount.json"),
+    path.resolve(process.cwd(), "api/push-notifications/serviceAccount.json"),
+  ]) {
+    try {
+      if (fs.existsSync(saPath)) {
+        const parsed = JSON.parse(fs.readFileSync(saPath, "utf8"));
+        if (parsed && parsed.project_id) return parsed;
+      }
+    } catch (_) {}
+  }
 
   return null;
 }
@@ -153,8 +162,12 @@ export default async function handler(req, res) {
         });
       }
 
-      // All tokens with valid token field
-      let docList = snapshot.docs.filter((d) => d.data().token);
+      // All Android tokens with valid token field
+      let docList = snapshot.docs.filter(
+        (d) =>
+          d.data().token &&
+          String(d.data().platform || "").trim().toLowerCase() === "android"
+      );
 
       // Filter by selected device IDs if not sending to all
       if (!sendToAll && deviceIds && deviceIds.length > 0) {
@@ -168,7 +181,7 @@ export default async function handler(req, res) {
           success: true,
           sent: 0,
           total: 0,
-          message: "No valid FCM tokens found for selected devices.",
+          message: "No valid Android FCM tokens found for selected devices.",
           results: [],
         });
       }
@@ -186,12 +199,43 @@ export default async function handler(req, res) {
 
     const successCount = results.filter((r) => r.ok !== false).length;
     const failCount = results.filter((r) => r.ok === false).length;
+    const firstError = results.find((r) => r.ok === false)?.error || "";
+
+    // ── Log sent notification to Firestore ("notifications" collection) ───────
+    try {
+      const db = getFirestore(getClientApp());
+      const trimmedTopic = topic && topic.trim() ? topic.trim() : "";
+      const audienceLabel = trimmedTopic
+        ? `Topic: ${trimmedTopic}`
+        : sendToAll || !deviceIds?.length
+        ? "All devices"
+        : `${deviceIds.length} device${deviceIds.length === 1 ? "" : "s"}`;
+
+      await addDoc(collection(db, "notifications"), {
+        title: title.trim(),
+        body: body.trim(),
+        imageUrl: imageUrl ? imageUrl.trim() : "",
+        screen: screen ? screen.trim() : "",
+        audience: audienceLabel,
+        audienceType: trimmedTopic ? "topic" : sendToAll || !deviceIds?.length ? "all" : "specific",
+        topic: trimmedTopic,
+        sent: successCount,
+        failed: failCount,
+        total: results.length,
+        errorMessage: firstError,
+        statusText: successCount > 0 ? "Submitted to Firebase" : `Failed (${failCount})`,
+        createdAt: serverTimestamp(),
+      });
+    } catch (logErr) {
+      console.error("Notification history log error:", logErr);
+    }
 
     return res.status(200).json({
-      success: true,
+      success: successCount > 0 || results.length === 0,
       sent: successCount,
       failed: failCount,
       total: results.length,
+      errorMessage: firstError,
       results,
     });
   } catch (error) {

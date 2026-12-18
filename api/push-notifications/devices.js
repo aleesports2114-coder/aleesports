@@ -41,6 +41,14 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: "Missing token or deviceId" });
     }
 
+    const normalizedPlatform = String(platform || "").trim().toLowerCase();
+    if (normalizedPlatform !== "android") {
+      return res.status(400).json({
+        success: false,
+        error: "Only android devices can be registered for push notifications.",
+      });
+    }
+
     const db = getFirestore(getFirebaseApp());
 
     // Store in deviceTokens collection (used across Dashboard, Notifications page, and FCM sending)
@@ -51,7 +59,7 @@ export default async function handler(req, res) {
       {
         token,
         deviceId,
-        platform: (platform || "web").toLowerCase(),
+        platform: "android",
         active: true,
         lastSeen: serverTimestamp(),
         updatedAt: serverTimestamp(),
@@ -61,7 +69,7 @@ export default async function handler(req, res) {
 
     return res.status(200).json({
       success: true,
-      message: "Device registered in Firestore",
+      message: "Android device registered in Firestore",
       deviceId,
     });
   } catch (error) {

@@ -1,30 +1,14 @@
-import { initializeApp } from "firebase/app";
 import {
-  getFirestore,
-  collection,
-  getDocs,
-  addDoc,
-  updateDoc,
-  doc,
-  query,
-  where,
-  serverTimestamp,
-} from "firebase/firestore";
-
-const firebaseConfig = {
-  apiKey: "AIzaSyA5ia6m2CldgcXtxbfGRKZMLIfn6I4HgvA",
-  authDomain: "alee-sports.firebaseapp.com",
-  projectId: "alee-sports",
-  storageBucket: "alee-sports.firebasestorage.app",
-  messagingSenderId: "136223180338",
-  appId: "1:136223180338:web:ac7f098ca6a81b24d2de2b",
-  measurementId: "G-F9Y2QX6EG5"
-};
-
-const app = initializeApp(firebaseConfig);
-const db  = getFirestore(app);
+  connectMongo,
+  Category,
+  SubCategory,
+  Video,
+} from "./api/_lib/mongo.js";
 
 async function seedData() {
+  await connectMongo();
+  console.log("Connected to MongoDB.");
+
   console.log("Fetching reference data from https://nest-rest-api-blush.vercel.app/app-content ...");
   const response = await fetch("https://nest-rest-api-blush.vercel.app/app-content");
   if (!response.ok) {
@@ -45,22 +29,16 @@ async function seedData() {
     if (!catName) continue;
 
     // 1. Category Save or Find
-    const catQuery = query(collection(db, "categories"), where("name", "==", catName));
-    const catSnap = await getDocs(catQuery);
-    let catId = "";
-
-    if (!catSnap.empty) {
-      catId = catSnap.docs[0].id;
-      console.log(`Category existing: "${catName}" (${catId})`);
+    let catDoc = await Category.findOne({ name: catName });
+    if (catDoc) {
+      console.log(`Category existing: "${catName}" (${catDoc._id})`);
     } else {
-      const catRef = await addDoc(collection(db, "categories"), {
+      catDoc = await Category.create({
         name: catName,
         imageUrl: catItem.category_thumbnail || catItem.imageUrl || "",
         order: catIdx + 1,
-        createdAt: serverTimestamp(),
       });
-      catId = catRef.id;
-      console.log(`Category created: "${catName}" (${catId})`);
+      console.log(`Category created: "${catName}" (${catDoc._id})`);
     }
     totalCategoriesProcessed++;
 
@@ -72,31 +50,24 @@ async function seedData() {
       if (!subName) continue;
 
       // 2. SubCategory Save or Find or Update
-      const subQuery = query(collection(db, "subCategories"), where("name", "==", subName));
-      const subSnap = await getDocs(subQuery);
-      let subId = "";
-
-      if (!subSnap.empty) {
-        const subDoc = subSnap.docs[0];
-        subId = subDoc.id;
-        const existingCats = Array.isArray(subDoc.data().categories) ? subDoc.data().categories : [];
+      let subDoc = await SubCategory.findOne({ name: subName });
+      if (subDoc) {
+        const existingCats = Array.isArray(subDoc.categories) ? subDoc.categories : [];
         if (!existingCats.includes(catName)) {
-          await updateDoc(doc(db, "subCategories", subId), {
-            categories: [...existingCats, catName],
-          });
+          subDoc.categories = [...existingCats, catName];
+          await subDoc.save();
           console.log(`Updated subcategory "${subName}" to include category "${catName}"`);
         }
       } else {
-        const subRef = await addDoc(collection(db, "subCategories"), {
+        subDoc = await SubCategory.create({
           name: subName,
           imageUrl: subItem.subcategory_thumbnail || subItem.imageUrl || "",
           categories: [catName],
           order: subIdx + 1,
-          createdAt: serverTimestamp(),
         });
-        subId = subRef.id;
-        console.log(`SubCategory created: "${subName}" (${subId})`);
+        console.log(`SubCategory created: "${subName}" (${subDoc._id})`);
       }
+      const subId = String(subDoc._id);
       totalSubcategoriesProcessed++;
 
       const vids = Array.isArray(subItem.videos) ? subItem.videos : [];
@@ -110,25 +81,19 @@ async function seedData() {
         const videoUrls = streamUrl ? [streamUrl] : [];
 
         // 3. Video Save or Find
-        const vidQuery = query(
-          collection(db, "videos"),
-          where("subCategoryId", "==", subId),
-          where("label", "==", vidLabel)
-        );
-        const vidSnap = await getDocs(vidQuery);
-
-        if (vidSnap.empty) {
-          const vidRef = await addDoc(collection(db, "videos"), {
+        const existingVid = await Video.findOne({ subCategoryId: subId, label: vidLabel });
+        if (!existingVid) {
+          const vidDoc = await Video.create({
             label: vidLabel,
             imageUrl: vidItem.thumbnail || vidItem.imageUrl || "",
-            videoUrls: videoUrls,
+            videoUrls,
             subCategoryId: subId,
+            subCategoryName: subName,
             description: vidItem.description ?? "-",
             highlights: Boolean(vidItem.highlights),
             order: vidIdx + 1,
-            createdAt: serverTimestamp(),
           });
-          console.log(`Video created: "${vidLabel}" (${vidRef.id})`);
+          console.log(`Video created: "${vidLabel}" (${vidDoc._id})`);
         }
         totalVideosProcessed++;
       }
@@ -140,6 +105,7 @@ async function seedData() {
   console.log(`SubCategories: ${totalSubcategoriesProcessed}`);
   console.log(`Videos: ${totalVideosProcessed}`);
   console.log("Database successfully seeded!");
+  process.exit(0);
 }
 
 seedData().catch((err) => {

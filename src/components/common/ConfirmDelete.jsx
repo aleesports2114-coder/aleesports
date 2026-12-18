@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 
 export default function ConfirmDelete({ isOpen, onClose, onConfirm, itemName }) {
   useEffect(() => {
@@ -14,7 +15,7 @@ export default function ConfirmDelete({ isOpen, onClose, onConfirm, itemName }) 
 
   if (!isOpen) return null;
 
-  return (
+  return createPortal(
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal-box" style={{ maxWidth: '400px' }} onClick={e => e.stopPropagation()}>
         <div className="modal-header">
@@ -58,6 +59,7 @@ export default function ConfirmDelete({ isOpen, onClose, onConfirm, itemName }) 
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

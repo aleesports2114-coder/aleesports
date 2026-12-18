@@ -1,22 +1,11 @@
 import { useState, useEffect, useRef } from 'react';
-import {
-  collection,
-  addDoc,
-  getDocs,
-  updateDoc,
-  deleteDoc,
-  doc,
-  serverTimestamp,
-  query,
-  orderBy,
-} from 'firebase/firestore';
-import { db } from '../../firebase';
+import { apiGet, apiPost, apiPut, apiDelete } from '../../services/api';
 import Modal from '../common/Modal';
 import ConfirmDelete from '../common/ConfirmDelete';
 
 
-const VIDEO_COLLECTION = 'videos';
-const SUB_CAT_COLLECTION = 'subCategories';
+const VIDEO_API = '/api/videos';
+const SUB_CAT_API = '/api/subcategories';
 const EMPTY_FORM = { label: '', subCategoryId: '', imageUrl: '', videoUrls: '', clearKey1: '', clearKey2: '', description: '', highlights: false, status: true };
 
 /* ─── Toggle Switch ─────────────────────────────────────────────────────────── */
@@ -223,7 +212,7 @@ export default function Videos() {
   const [deleteItem, setDeleteItem] = useState(null);
 
   const [items, setItems] = useState([]);
-  const [subCats, setSubCats] = useState([]);   // from Firestore subCategories
+  const [subCats, setSubCats] = useState([]);   // from MongoDB subCategories
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState('');
@@ -232,8 +221,8 @@ export default function Videos() {
   // ─── Fetch Sub-Categories (for dropdown) ─────────────────────────────────────
   const fetchSubCats = async () => {
     try {
-      const snap = await getDocs(query(collection(db, SUB_CAT_COLLECTION), orderBy('createdAt', 'desc')));
-      setSubCats(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+      const res = await apiGet(SUB_CAT_API);
+      setSubCats(res.data || []);
     } catch (err) {
       console.error('SubCat fetch error:', err);
     }
@@ -243,8 +232,8 @@ export default function Videos() {
   const fetchVideos = async () => {
     setLoading(true);
     try {
-      const snap = await getDocs(query(collection(db, VIDEO_COLLECTION), orderBy('createdAt', 'desc')));
-      setItems(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+      const res = await apiGet(VIDEO_API);
+      setItems(res.data || []);
     } catch (err) {
       console.error('Video fetch error:', err);
     } finally {
@@ -268,20 +257,19 @@ export default function Videos() {
     setSaving(true);
     const linkedSubCat = subCats.find(s => s.id === form.subCategoryId);
     try {
-      await addDoc(collection(db, VIDEO_COLLECTION), {
+      await apiPost(VIDEO_API, {
         label: form.label.trim(),
         subCategoryId: form.subCategoryId || null,
         subCategoryName: linkedSubCat?.name || null,
-        imageUrl:        form.imageUrl.trim(),
-        videoUrls:       form.videoUrls.trim()
-                           ? form.videoUrls.split(/[\n,]+/).map(u => u.trim()).filter(Boolean)
-                           : [],
-        clearKey1:       form.clearKey1?.trim() || '',
-        clearKey2:       form.clearKey2?.trim() || '',
-        description:     form.description.trim() || '—',
-        highlights:      form.highlights,
-        status:          form.status ? 'Active' : 'Inactive',
-        createdAt:       serverTimestamp(),
+        imageUrl: form.imageUrl.trim(),
+        videoUrls: form.videoUrls.trim()
+          ? form.videoUrls.split(/[\n,]+/).map(u => u.trim()).filter(Boolean)
+          : [],
+        clearKey1: form.clearKey1?.trim() || '',
+        clearKey2: form.clearKey2?.trim() || '',
+        description: form.description.trim() || '—',
+        highlights: form.highlights,
+        status: form.status ? 'Active' : 'Inactive',
       });
       setForm(EMPTY_FORM);
       setCreateOpen(false);
@@ -297,15 +285,15 @@ export default function Videos() {
   const openEdit = (item) => {
     const isActive = item.status === 'Active' || item.status === true || (item.status === undefined && item.active !== false);
     setForm({
-      label:          item.label,
-      subCategoryId:  item.subCategoryId || '',
-      imageUrl:       item.imageUrl || '',
-      videoUrls:      Array.isArray(item.videoUrls) ? item.videoUrls.join('\n') : item.videoUrls || '',
-      clearKey1:      item.clearKey1 || '',
-      clearKey2:      item.clearKey2 || '',
-      description:    item.description === '—' ? '' : item.description,
-      highlights:     item.highlights || false,
-      status:         isActive,
+      label: item.label,
+      subCategoryId: item.subCategoryId || '',
+      imageUrl: item.imageUrl || '',
+      videoUrls: Array.isArray(item.videoUrls) ? item.videoUrls.join('\n') : item.videoUrls || '',
+      clearKey1: item.clearKey1 || '',
+      clearKey2: item.clearKey2 || '',
+      description: item.description === '—' ? '' : item.description,
+      highlights: item.highlights || false,
+      status: isActive,
     });
     setEditItem(item);
     setEditOpen(true);
@@ -322,19 +310,19 @@ export default function Videos() {
     setSaving(true);
     const linkedSubCat = subCats.find(s => s.id === form.subCategoryId);
     try {
-      await updateDoc(doc(db, VIDEO_COLLECTION, editItem.id), {
+      await apiPut(`${VIDEO_API}?id=${encodeURIComponent(editItem.id)}`, {
         label: form.label.trim(),
         subCategoryId: form.subCategoryId || null,
         subCategoryName: linkedSubCat?.name || null,
-        imageUrl:        form.imageUrl.trim(),
-        videoUrls:       form.videoUrls.trim()
-                           ? form.videoUrls.split(/[\n,]+/).map(u => u.trim()).filter(Boolean)
-                           : [],
-        clearKey1:       form.clearKey1?.trim() || '',
-        clearKey2:       form.clearKey2?.trim() || '',
-        description:     form.description.trim() || '—',
-        highlights:      form.highlights,
-        status:          form.status ? 'Active' : 'Inactive',
+        imageUrl: form.imageUrl.trim(),
+        videoUrls: form.videoUrls.trim()
+          ? form.videoUrls.split(/[\n,]+/).map(u => u.trim()).filter(Boolean)
+          : [],
+        clearKey1: form.clearKey1?.trim() || '',
+        clearKey2: form.clearKey2?.trim() || '',
+        description: form.description.trim() || '—',
+        highlights: form.highlights,
+        status: form.status ? 'Active' : 'Inactive',
       });
       setForm(EMPTY_FORM);
       setEditOpen(false);
@@ -350,7 +338,7 @@ export default function Videos() {
   const handleDelete = async () => {
     if (!deleteItem) return;
     try {
-      await deleteDoc(doc(db, VIDEO_COLLECTION, deleteItem.id));
+      await apiDelete(`${VIDEO_API}?id=${encodeURIComponent(deleteItem.id)}`);
       setDeleteOpen(false);
       setDeleteItem(null);
       await fetchVideos();

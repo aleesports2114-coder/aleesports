@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
-import { collection, getCountFromServer, query, orderBy, limit, getDocs, updateDoc, deleteDoc, doc } from 'firebase/firestore';
 import { useNavigate } from 'react-router-dom';
-import { db } from '../../firebase';
+import { apiGet, apiPut, apiDelete } from '../../services/api';
 import Modal from '../common/Modal';
 import ConfirmDelete from '../common/ConfirmDelete';
 
@@ -79,21 +78,9 @@ export default function Dashboard() {
 
   const fetchData = async () => {
     try {
-      const [catSnap, subSnap, vidSnap] = await Promise.all([
-        getCountFromServer(collection(db, 'categories')),
-        getCountFromServer(collection(db, 'subCategories')),
-        getCountFromServer(collection(db, 'videos')),
-      ]);
-      setCounts({
-        categories:    catSnap.data().count,
-        subCategories: subSnap.data().count,
-        videos:        vidSnap.data().count,
-      });
-
-      const q = query(collection(db, 'categories'), orderBy('createdAt', 'desc'), limit(5));
-      const latestSnap = await getDocs(q);
-      const cats = latestSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-      setLatestCategories(cats);
+      const res = await apiGet('/api/dashboard');
+      setCounts(res.counts || { categories: 0, subCategories: 0, videos: 0 });
+      setLatestCategories(res.latestCategories || []);
     } catch (err) {
       console.error('Fetch error:', err);
     } finally {
@@ -121,7 +108,7 @@ export default function Dashboard() {
     if (!form.name.trim() || !editItem) return;
     setSaving(true);
     try {
-      await updateDoc(doc(db, 'categories', editItem.id), {
+      await apiPut(`/api/categories?id=${encodeURIComponent(editItem.id)}`, {
         name:        form.name.trim(),
         imageUrl:    form.imageUrl.trim(),
         description: form.description.trim() || '—',
@@ -140,7 +127,7 @@ export default function Dashboard() {
   const handleDelete = async () => {
     if (!deleteItem) return;
     try {
-      await deleteDoc(doc(db, 'categories', deleteItem.id));
+      await apiDelete(`/api/categories?id=${encodeURIComponent(deleteItem.id)}`);
       setDeleteOpen(false);
       setDeleteItem(null);
       await fetchData();

@@ -2,56 +2,80 @@ import { useState, useEffect, useCallback } from "react";
 import {
   collection,
   getDocs,
+  deleteDoc,
+  doc,
   query,
   orderBy,
-  limit,
-  startAfter,
 } from "firebase/firestore";
 import { db } from "../../firebase";
+import ConfirmDelete from "../common/ConfirmDelete";
 
 // ── API Base ────────────────────────────────────────────────────────────────
 const API_BASE = "";
 
 // ── API & Firebase helpers ─────────────────────────────────────────────────
 
-let lastVisibleDoc = null;
+function toISO(val) {
+  if (!val) return null;
+  if (typeof val?.toDate === "function") return val.toDate().toISOString();
+  if (typeof val?.seconds === "number") return new Date(val.seconds * 1000).toISOString();
+  const d = new Date(val);
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
+}
 
 async function fetchDevices({ page = 1, limit: limitCount = 6 } = {}) {
-  if (page === 1) lastVisibleDoc = null;
-
-  let q = query(
+  const q = query(
     collection(db, "deviceTokens"),
-    orderBy("updatedAt", "desc"),
-    limit(limitCount)
+    orderBy("updatedAt", "desc")
   );
-
-  if (page > 1 && lastVisibleDoc) {
-    q = query(
-      collection(db, "deviceTokens"),
-      orderBy("updatedAt", "desc"),
-      startAfter(lastVisibleDoc),
-      limit(limitCount)
-    );
-  }
 
   const querySnapshot = await getDocs(q);
 
-  if (!querySnapshot.empty) {
-    lastVisibleDoc = querySnapshot.docs[querySnapshot.docs.length - 1];
-  }
+  const androidDevices = querySnapshot.docs
+    .map((doc) => {
+      const d = doc.data();
+      return {
+        id: doc.id,
+        ...d,
+        lastSeen: toISO(d.lastSeen),
+        updatedAt: toISO(d.updatedAt),
+        createdAt: toISO(d.createdAt),
+      };
+    })
+    .filter((d) => String(d.platform || "").trim().toLowerCase() === "android");
 
-  const data = querySnapshot.docs.map((doc) => ({
-    id: doc.id,
-    ...doc.data(),
-    lastSeen:
-      doc.data().lastSeen?.toDate?.()?.toISOString() || null,
-  }));
+  const start = (page - 1) * limitCount;
+  const paged = androidDevices.slice(start, start + limitCount);
 
   return {
-    data,
-    total:
-      page * limitCount +
-      (data.length === limitCount ? 1 : 0),
+    data: paged,
+    all: androidDevices,
+    total: androidDevices.length,
+  };
+}
+
+async function fetchNotificationHistory({ page = 1, limit: limitCount = 10 } = {}) {
+  const q = query(
+    collection(db, "notifications"),
+    orderBy("createdAt", "desc")
+  );
+
+  const snap = await getDocs(q);
+  const all = snap.docs.map((doc) => {
+    const d = doc.data();
+    return {
+      id: doc.id,
+      ...d,
+      createdAt: toISO(d.createdAt),
+    };
+  });
+
+  const start = (page - 1) * limitCount;
+  const paged = all.slice(start, start + limitCount);
+
+  return {
+    data: paged,
+    total: all.length,
   };
 }
 
@@ -183,11 +207,21 @@ export default function Notifications() {
   const [sendStatus, setSendStatus] = useState(null);
 
   const [devices, setDevices] = useState([]);
+  const [allDevices, setAllDevices] = useState([]);
   const [devicesTotal, setDevicesTotal] = useState(0);
   const [devicesPage, setDevicesPage] = useState(1);
   const [devicesLimit, setDevicesLimit] = useState(6);
   const [devicesLoading, setDevicesLoading] = useState(false);
   const [devicesError, setDevicesError] = useState(null);
+
+  const [history, setHistory] = useState([]);
+  const [historyTotal, setHistoryTotal] = useState(0);
+  const [historyPage, setHistoryPage] = useState(1);
+  const [historyLimit, setHistoryLimit] = useState(10);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleteOpen, setDeleteOpen] = useState(false);
 
   // ── Load Devices ─────────────────────────────────────────────────────────
 
@@ -203,9 +237,11 @@ export default function Notifications() {
 
       if (Array.isArray(result)) {
         setDevices(result);
+        setAllDevices(result);
         setDevicesTotal(result.length);
       } else {
         setDevices(result.data ?? result.devices ?? []);
+        setAllDevices(result.all ?? result.data ?? []);
         setDevicesTotal(
           result.total ?? result.count ?? 0
         );
@@ -217,9 +253,50 @@ export default function Notifications() {
     }
   }, [devicesPage, devicesLimit]);
 
+  const loadHistory = useCallback(async () => {
+    setHistoryLoading(true);
+    setHistoryError(null);
+
+    try {
+      const result = await fetchNotificationHistory({
+        page: historyPage,
+        limit: historyLimit,
+      });
+      setHistory(result.data ?? []);
+      setHistoryTotal(result.total ?? 0);
+    } catch (e) {
+      setHistoryError(e.message);
+    } finally {
+      setHistoryLoading(false);
+    }
+  }, [historyPage, historyLimit]);
+
   useEffect(() => {
     loadDevices();
   }, [loadDevices]);
+
+  useEffect(() => {
+    loadHistory();
+  }, [loadHistory]);
+
+  // ── Delete Notification History Item ─────────────────────────────────────
+
+  const handleDeleteHistory = async () => {
+    if (!deleteTarget?.id) return;
+    try {
+      await deleteDoc(doc(db, "notifications", deleteTarget.id));
+      setDeleteOpen(false);
+      setDeleteTarget(null);
+      if (history.length === 1 && historyPage > 1) {
+        setHistoryPage((p) => Math.max(1, p - 1));
+      } else {
+        await loadHistory();
+      }
+    } catch (err) {
+      console.error("Delete notification error:", err);
+      setHistoryError(err.message || "Failed to delete notification record.");
+    }
+  };
 
   // ── Send Notification ────────────────────────────────────────────────────
 
@@ -270,14 +347,18 @@ export default function Notifications() {
       const sentCount = result.sent ?? 0;
       const failedCount = result.failed ?? 0;
       const totalCount = result.total ?? sentCount;
+      const errDetail = result.errorMessage || result.results?.find((r) => r.ok === false)?.error || "";
 
-      let msg = `Notification sent! ✅ ${sentCount} delivered`;
-      if (totalCount > 0) msg += ` / ${totalCount} total`;
-      if (failedCount > 0) msg += ` (${failedCount} failed)`;
-      if (result.message) msg = result.message; // e.g. "No valid FCM tokens found"
+      let msg = sentCount > 0
+        ? `Notification sent! ✅ ${sentCount} delivered`
+        : `Failed to send (${failedCount} failed)`;
+      if (totalCount > 0 && sentCount > 0) msg += ` / ${totalCount} total`;
+      if (failedCount > 0 && sentCount > 0) msg += ` (${failedCount} failed)`;
+      if (errDetail) msg += ` — ${errDetail}`;
+      if (result.message) msg = result.message; // e.g. "No valid Android FCM tokens found"
 
       setSendStatus({
-        type: sentCount > 0 || result.success ? "success" : "error",
+        type: sentCount > 0 ? "success" : "error",
         msg,
       });
 
@@ -287,6 +368,8 @@ export default function Notifications() {
       setOpenScreen("");
       setTopic("");
       setSelectedDevices([]);
+      setHistoryPage(1);
+      await loadHistory();
     } catch (err) {
       setSendStatus({
         type: "error",
@@ -297,14 +380,9 @@ export default function Notifications() {
     }
   };
 
-  // ── Pagination ───────────────────────────────────────────────────────────
+  // ── Pagination Helper ────────────────────────────────────────────────────
 
-  const totalPages = Math.max(
-    1,
-    Math.ceil(devicesTotal / devicesLimit)
-  );
-
-  function renderPageButtons() {
+  function getPageButtons(currentPage, totalPages) {
     const pages = [];
     const range = 2;
 
@@ -312,18 +390,54 @@ export default function Notifications() {
       if (
         i === 1 ||
         i === totalPages ||
-        (i >= devicesPage - range &&
-          i <= devicesPage + range)
+        (i >= currentPage - range && i <= currentPage + range)
       ) {
         pages.push(i);
-      } else if (
-        pages[pages.length - 1] !== "..."
-      ) {
+      } else if (pages[pages.length - 1] !== "...") {
         pages.push("...");
       }
     }
 
     return pages;
+  }
+
+  function renderPaginationBar({ page, total, limit: pageLimit, onPageChange, onLimitChange, options = [6, 10, 20, 50, 100] }) {
+    const totalPages = Math.max(1, Math.ceil(total / pageLimit));
+    return (
+      <div style={{ padding: "12px 24px", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "12px", borderTop: "1px solid var(--color-border)", background: "var(--color-surface)", marginTop: "auto" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+          <button onClick={() => onPageChange(Math.max(1, page - 1))} disabled={page === 1} className="btn btn-outline btn-sm" style={{ padding: "4px 8px" }}>&lt;</button>
+          {getPageButtons(page, totalPages).map((p, i) =>
+            p === "..." ? (
+              <span key={`e${i}`} style={{ padding: "4px", color: "var(--color-text-muted)" }}>…</span>
+            ) : (
+              <button key={p} onClick={() => onPageChange(p)} className={page === p ? "btn btn-primary btn-sm" : "btn btn-outline btn-sm"} style={{ padding: "4px 10px", minWidth: "30px" }}>
+                {p}
+              </button>
+            )
+          )}
+          <button onClick={() => onPageChange(Math.min(totalPages, page + 1))} disabled={page === totalPages} className="btn btn-outline btn-sm" style={{ padding: "4px 8px" }}>&gt;</button>
+        </div>
+        <select value={pageLimit} onChange={(e) => onLimitChange(Number(e.target.value))} className="input" style={{ width: "auto", padding: "6px 10px", minHeight: "32px", fontSize: "13px" }}>
+          {options.map((n) => <option key={n} value={n}>{n} / page</option>)}
+        </select>
+      </div>
+    );
+  }
+
+  function formatCreatedDate(dateVal) {
+    const iso = toISO(dateVal);
+    if (!iso) return "—";
+    const d = new Date(iso);
+    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const day = String(d.getDate()).padStart(2, "0");
+    const month = months[d.getMonth()];
+    const year = d.getFullYear();
+    let hours = d.getHours();
+    const mins = String(d.getMinutes()).padStart(2, "0");
+    const ampm = hours >= 12 ? "pm" : "am";
+    hours = hours % 12 || 12;
+    return `${day}-${month}-${year}, ${hours}:${mins} ${ampm}`;
   }
 
   // ── Platform Badge ───────────────────────────────────────────────────────
@@ -415,16 +529,14 @@ export default function Notifications() {
     );
   }
 
-  function timeAgo(dateStr) {
-    if (!dateStr) return "—";
+  function timeAgo(dateVal) {
+    const iso = toISO(dateVal);
+    if (!iso) return "—";
 
-    const diff =
-      Date.now() -
-      new Date(dateStr).getTime();
+    const diff = Date.now() - new Date(iso).getTime();
+    if (Number.isNaN(diff) || diff < 0) return "Just now";
 
-    const mins = Math.floor(
-      diff / 60000
-    );
+    const mins = Math.floor(diff / 60000);
 
     if (mins < 1) return "Just now";
     if (mins < 60) return `${mins}m ago`;
@@ -469,7 +581,7 @@ export default function Notifications() {
               Push Notifications
             </h1>
             <p style={{ fontSize: "13px", color: "var(--color-text-secondary)", marginTop: "2px" }}>
-              Send notifications to registered devices via FCM
+              Send notifications to registered Android devices via FCM
             </p>
           </div>
         </div>
@@ -559,11 +671,11 @@ export default function Notifications() {
                 </label>
                 {devicesLoading ? (
                   <div style={{ fontSize: "13px", color: "var(--color-text-muted)" }}>Loading devices…</div>
-                ) : devices.length === 0 ? (
-                  <div style={{ fontSize: "13px", color: "var(--color-text-muted)" }}>No registered devices found.</div>
+                ) : allDevices.length === 0 ? (
+                  <div style={{ fontSize: "13px", color: "var(--color-text-muted)" }}>No registered Android devices found.</div>
                 ) : (
                   <div style={{ maxHeight: "160px", overflowY: "auto", border: "1px solid var(--color-border)", borderRadius: "var(--radius-sm)", background: "var(--color-bg)" }}>
-                    {devices.map((dev) => (
+                    {allDevices.map((dev) => (
                       <label key={dev.id ?? dev.deviceId}
                         style={{
                           display: "flex", alignItems: "center", gap: "10px", padding: "8px 12px", cursor: "pointer",
@@ -741,26 +853,155 @@ export default function Notifications() {
           </div>
 
           {/* Pagination */}
-          <div style={{ padding: "12px 24px", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "12px", borderTop: "1px solid var(--color-border)", background: "var(--color-surface)", marginTop: "auto" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-              <button onClick={() => setDevicesPage((p) => Math.max(1, p - 1))} disabled={devicesPage === 1} className="btn btn-outline btn-sm" style={{ padding: "4px 8px" }}>&lt;</button>
-              {renderPageButtons().map((p, i) =>
-                p === "..." ? (
-                  <span key={`e${i}`} style={{ padding: "4px", color: "var(--color-text-muted)" }}>…</span>
-                ) : (
-                  <button key={p} onClick={() => setDevicesPage(p)} className={devicesPage === p ? "btn btn-primary btn-sm" : "btn btn-outline btn-sm"} style={{ padding: "4px 10px", minWidth: "30px" }}>
-                    {p}
-                  </button>
-                )
-              )}
-              <button onClick={() => setDevicesPage((p) => Math.min(totalPages, p + 1))} disabled={devicesPage === totalPages} className="btn btn-outline btn-sm" style={{ padding: "4px 8px" }}>&gt;</button>
-            </div>
-            <select value={devicesLimit} onChange={(e) => { setDevicesLimit(Number(e.target.value)); setDevicesPage(1); }} className="input" style={{ width: "auto", padding: "6px 10px", minHeight: "32px", fontSize: "13px" }}>
-              {[6, 10, 20, 50, 100].map((n) => <option key={n} value={n}>{n} / page</option>)}
-            </select>
-          </div>
+          {renderPaginationBar({
+            page: devicesPage,
+            total: devicesTotal,
+            limit: devicesLimit,
+            onPageChange: setDevicesPage,
+            onLimitChange: (n) => { setDevicesLimit(n); setDevicesPage(1); },
+          })}
         </div>
       </div>
+
+      {/* ── Sent Notifications History ────────────────────────────────── */}
+      <div className="card" style={{ padding: 0, overflow: "hidden", background: "var(--color-surface)", marginTop: "24px", display: "flex", flexDirection: "column" }}>
+        <div style={{ padding: "20px 24px", borderBottom: "1px solid var(--color-border)", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+          <div>
+            <h3 style={{ fontSize: "15px", fontWeight: 600, color: "var(--color-text-primary)" }}>Sent Notifications</h3>
+            <p style={{ fontSize: "12px", color: "var(--color-text-muted)", marginTop: "2px" }}>
+              {historyTotal > 0 ? `${historyTotal.toLocaleString()} total` : "History of notifications submitted to Firebase"}
+            </p>
+          </div>
+          <button onClick={loadHistory} disabled={historyLoading} title="Refresh history" className="btn btn-outline btn-sm">
+            <RefreshIcon /> Refresh
+          </button>
+        </div>
+
+        <div className="table-wrap" style={{ margin: "0", border: "none", borderRadius: 0, boxShadow: "none" }}>
+          <div className="table-scroll">
+            <table style={{ minWidth: "680px" }}>
+              <thead>
+                <tr>
+                  {["TITLE", "AUDIENCE", "SENT", "CREATED"].map((h) => (
+                    <th key={h} style={{ textAlign: "left" }}>{h}</th>
+                  ))}
+                  <th style={{ textAlign: "right" }}>ACTIONS</th>
+                </tr>
+              </thead>
+              <tbody>
+                {historyLoading ? (
+                  <tr>
+                    <td colSpan="5" style={{ textAlign: "center", padding: "48px 16px" }}>
+                      <span style={{ fontSize: "13px", color: "var(--color-text-muted)" }}>Loading notification history…</span>
+                    </td>
+                  </tr>
+                ) : historyError ? (
+                  <tr>
+                    <td colSpan="5" style={{ textAlign: "center", padding: "40px 16px" }}>
+                      <div style={{ color: "#f87171", fontSize: "13px" }}>⚠️ {historyError}</div>
+                      <button onClick={loadHistory} style={{ marginTop: "8px", fontSize: "12px", color: "var(--color-primary)", background: "none", border: "none", cursor: "pointer" }}>Retry</button>
+                    </td>
+                  </tr>
+                ) : history.length === 0 ? (
+                  <tr>
+                    <td colSpan="5" style={{ textAlign: "center", padding: "48px 16px", color: "var(--color-text-muted)", fontSize: "13px" }}>
+                      No notifications sent yet.
+                    </td>
+                  </tr>
+                ) : (
+                  history.map((item) => (
+                    <tr key={item.id}>
+                      <td style={{ maxWidth: "340px" }}>
+                        <div style={{ fontWeight: 600, fontSize: "13.5px", color: "var(--color-text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={item.title}>
+                          {item.title || "—"}
+                        </div>
+                        {item.body && (
+                          <div style={{ fontSize: "12px", color: "var(--color-text-muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", marginTop: "2px" }} title={item.body}>
+                            {item.body}
+                          </div>
+                        )}
+                      </td>
+                      <td>
+                        <span style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          padding: "3px 10px",
+                          borderRadius: "999px",
+                          fontSize: "11.5px",
+                          fontWeight: 600,
+                          background: "rgba(59, 130, 246, 0.12)",
+                          color: "#60a5fa",
+                          border: "1px solid rgba(59, 130, 246, 0.28)",
+                          whiteSpace: "nowrap",
+                        }}>
+                          {item.audience || "All devices"}
+                        </span>
+                      </td>
+                      <td style={{ fontSize: "13px", color: item.sent === 0 && item.failed > 0 ? "#f87171" : "var(--color-text-secondary)" }}>
+                        <div style={{ whiteSpace: "nowrap" }}>{item.statusText || "Submitted to Firebase"}</div>
+                        {item.errorMessage && (
+                          <div style={{ fontSize: "11px", color: "#f87171", opacity: 0.85, marginTop: "2px", maxWidth: "240px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={item.errorMessage}>
+                            {item.errorMessage}
+                          </div>
+                        )}
+                      </td>
+                      <td style={{ fontSize: "13px", color: "var(--color-text-muted)", whiteSpace: "nowrap" }}>
+                        {formatCreatedDate(item.createdAt)}
+                      </td>
+                      <td>
+                        <div style={{ display: "flex", justifyContent: "flex-end" }}>
+                          <button
+                            type="button"
+                            className="btn btn-sm"
+                            style={{
+                              padding: "6px 10px",
+                              background: "rgba(239,68,68,0.1)",
+                              color: "#f87171",
+                              border: "1px solid rgba(239,68,68,0.22)",
+                            }}
+                            onClick={() => {
+                              setDeleteTarget(item);
+                              setDeleteOpen(true);
+                            }}
+                            title="Delete notification record"
+                          >
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                              <polyline points="3 6 5 6 21 6" />
+                              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                              <path d="M10 11v6M14 11v6" />
+                              <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+                            </svg>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {renderPaginationBar({
+          page: historyPage,
+          total: historyTotal,
+          limit: historyLimit,
+          onPageChange: setHistoryPage,
+          onLimitChange: (n) => { setHistoryLimit(n); setHistoryPage(1); },
+          options: [6, 10, 20, 50, 100],
+        })}
+      </div>
+
+      {/* Delete Confirmation Popup */}
+      <ConfirmDelete
+        isOpen={deleteOpen}
+        onClose={() => {
+          setDeleteOpen(false);
+          setDeleteTarget(null);
+        }}
+        onConfirm={handleDeleteHistory}
+        itemName={deleteTarget?.title ?? ""}
+      />
 
       <style>{`
         @keyframes spin {

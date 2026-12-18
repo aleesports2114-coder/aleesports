@@ -1,21 +1,10 @@
 import { useState, useEffect } from 'react';
-import {
-  collection,
-  addDoc,
-  getDocs,
-  updateDoc,
-  deleteDoc,
-  doc,
-  serverTimestamp,
-  query,
-  orderBy,
-} from 'firebase/firestore';
-import { db } from '../../firebase';
+import { apiGet, apiPost, apiPut, apiDelete } from '../../services/api';
 import Modal from '../common/Modal';
 import ConfirmDelete from '../common/ConfirmDelete';
 
-const COLLECTION = 'categories';
-const EMPTY_FORM  = { name: '', imageUrl: '', description: '' };
+const API_PATH   = '/api/categories';
+const EMPTY_FORM = { name: '', imageUrl: '', description: '' };
 
 // ── Spinner ──────────────────────────────────────────────────────────────────
 const Spinner = () => (
@@ -40,13 +29,12 @@ export default function Category() {
   const [saving,     setSaving]     = useState(false);
   const [search,     setSearch]     = useState('');
 
-  // ── Fetch from Firestore ──────────────────────────────────────────────────
+  // ── Fetch from MongoDB ────────────────────────────────────────────────────
   const fetchCategories = async () => {
     setLoading(true);
     try {
-      const q = query(collection(db, COLLECTION), orderBy('createdAt', 'desc'));
-      const snap = await getDocs(q);
-      setItems(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+      const res = await apiGet(API_PATH);
+      setItems(res.data || []);
     } catch (err) {
       console.error('Fetch error:', err);
     } finally {
@@ -62,12 +50,11 @@ export default function Category() {
     if (!form.name.trim()) return;
     setSaving(true);
     try {
-      await addDoc(collection(db, COLLECTION), {
+      await apiPost(API_PATH, {
         name:        form.name.trim(),
         imageUrl:    form.imageUrl.trim(),
         description: form.description.trim() || '—',
         status:      'Active',
-        createdAt:   serverTimestamp(),
       });
       setForm(EMPTY_FORM);
       setCreateOpen(false);
@@ -96,7 +83,7 @@ export default function Category() {
     if (!form.name.trim() || !editItem) return;
     setSaving(true);
     try {
-      await updateDoc(doc(db, COLLECTION, editItem.id), {
+      await apiPut(`${API_PATH}?id=${encodeURIComponent(editItem.id)}`, {
         name:        form.name.trim(),
         imageUrl:    form.imageUrl.trim(),
         description: form.description.trim() || '—',
@@ -115,7 +102,7 @@ export default function Category() {
   const handleDelete = async () => {
     if (!deleteItem) return;
     try {
-      await deleteDoc(doc(db, COLLECTION, deleteItem.id));
+      await apiDelete(`${API_PATH}?id=${encodeURIComponent(deleteItem.id)}`);
       setDeleteOpen(false);
       setDeleteItem(null);
       await fetchCategories();

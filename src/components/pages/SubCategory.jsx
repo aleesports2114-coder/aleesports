@@ -1,21 +1,10 @@
 import { useState, useEffect, useRef } from 'react';
-import {
-  collection,
-  addDoc,
-  getDocs,
-  updateDoc,
-  deleteDoc,
-  doc,
-  serverTimestamp,
-  query,
-  orderBy,
-} from 'firebase/firestore';
-import { db } from '../../firebase';
+import { apiGet, apiPost, apiPut, apiDelete } from '../../services/api';
 import Modal from '../common/Modal';
 import ConfirmDelete from '../common/ConfirmDelete';
 
-const SUB_COLLECTION = 'subCategories';
-const CAT_COLLECTION = 'categories';
+const SUB_API = '/api/subcategories';
+const CAT_API = '/api/categories';
 const EMPTY_FORM = { selectedCategories: [], name: '', imageUrl: '', description: '', status: true };
 
 /* ─── Toggle Switch ─────────────────────────────────────────────────────────── */
@@ -191,17 +180,19 @@ export default function SubCategory() {
   const [deleteItem, setDeleteItem] = useState(null);
 
   const [items, setItems] = useState([]);
-  const [categories, setCategories] = useState([]);   // from Firestore categories collection
+  const [categories, setCategories] = useState([]);   // from MongoDB categories collection
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [errors, setErrors] = useState({});
+  const [submitError, setSubmitError] = useState('');
   const [search, setSearch] = useState('');
   const [filterCat, setFilterCat] = useState('');
 
   // ─── Fetch Categories (for dropdown) ────────────────────────────────────────
   const fetchCategories = async () => {
     try {
-      const snap = await getDocs(collection(db, CAT_COLLECTION));
-      setCategories(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+      const res = await apiGet(CAT_API);
+      setCategories(res.data || []);
     } catch (err) {
       console.error('Categories fetch error:', err);
     }
@@ -211,9 +202,8 @@ export default function SubCategory() {
   const fetchSubCategories = async () => {
     setLoading(true);
     try {
-      const q = query(collection(db, SUB_COLLECTION), orderBy('createdAt', 'desc'));
-      const snap = await getDocs(q);
-      setItems(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+      const res = await apiGet(SUB_API);
+      setItems(res.data || []);
     } catch (err) {
       console.error('SubCategory fetch error:', err);
     } finally {
@@ -226,25 +216,53 @@ export default function SubCategory() {
     fetchSubCategories();
   }, []);
 
+  // ─── Form Validation ────────────────────────────────────────────────────────
+  const validateForm = () => {
+    const nextErrors = {};
+    if (form.selectedCategories.length === 0) {
+      nextErrors.categories = 'At least one category is required.';
+    }
+    if (!form.name.trim()) {
+      nextErrors.name = 'Sub-category name is required.';
+    }
+    const trimmedUrl = form.imageUrl.trim();
+    if (!trimmedUrl) {
+      nextErrors.imageUrl = 'Image URL is required. Please add an image URL first.';
+    } else {
+      try {
+        const parsed = new URL(trimmedUrl);
+        if (!['http:', 'https:'].includes(parsed.protocol)) {
+          nextErrors.imageUrl = 'Image URL must start with http:// or https://.';
+        }
+      } catch {
+        nextErrors.imageUrl = 'Please enter a valid Image URL (e.g. https://example.com/image.png).';
+      }
+    }
+    setErrors(nextErrors);
+    return Object.keys(nextErrors).length === 0;
+  };
+
   // ─── Create ──────────────────────────────────────────────────────────────────
   const handleCreate = async (e) => {
     e.preventDefault();
-    if (!form.name.trim() || form.selectedCategories.length === 0 || !form.imageUrl.trim()) return;
+    setSubmitError('');
+    if (!validateForm()) return;
     setSaving(true);
     try {
-      await addDoc(collection(db, SUB_COLLECTION), {
+      await apiPost(SUB_API, {
         name: form.name.trim(),
         imageUrl: form.imageUrl.trim(),
         description: form.description.trim() || '—',
         categories: form.selectedCategories,   // array of category names
         status: form.status ? 'Active' : 'Inactive',
-        createdAt: serverTimestamp(),
       });
       setForm(EMPTY_FORM);
+      setErrors({});
       setCreateOpen(false);
       await fetchSubCategories();
     } catch (err) {
       console.error('Create error:', err);
+      setSubmitError(err.message || 'Failed to create sub-category.');
     } finally {
       setSaving(false);
     }
@@ -259,6 +277,8 @@ export default function SubCategory() {
       description: item.description === '—' ? '' : item.description,
       status: item.status === 'Active',
     });
+    setErrors({});
+    setSubmitError('');
     setEditItem(item);
     setEditOpen(true);
   };
@@ -266,10 +286,11 @@ export default function SubCategory() {
   // ─── Save Edit ───────────────────────────────────────────────────────────────
   const handleEdit = async (e) => {
     e.preventDefault();
-    if (!form.name.trim() || !editItem || !form.imageUrl.trim()) return;
+    setSubmitError('');
+    if (!editItem || !validateForm()) return;
     setSaving(true);
     try {
-      await updateDoc(doc(db, SUB_COLLECTION, editItem.id), {
+      await apiPut(`${SUB_API}?id=${encodeURIComponent(editItem.id)}`, {
         name: form.name.trim(),
         imageUrl: form.imageUrl.trim(),
         description: form.description.trim() || '—',
@@ -277,10 +298,12 @@ export default function SubCategory() {
         status: form.status ? 'Active' : 'Inactive',
       });
       setForm(EMPTY_FORM);
+      setErrors({});
       setEditOpen(false);
       await fetchSubCategories();
     } catch (err) {
       console.error('Edit error:', err);
+      setSubmitError(err.message || 'Failed to update sub-category.');
     } finally {
       setSaving(false);
     }
@@ -290,7 +313,7 @@ export default function SubCategory() {
   const handleDelete = async () => {
     if (!deleteItem) return;
     try {
-      await deleteDoc(doc(db, SUB_COLLECTION, deleteItem.id));
+      await apiDelete(`${SUB_API}?id=${encodeURIComponent(deleteItem.id)}`);
       setDeleteOpen(false);
       setDeleteItem(null);
       await fetchSubCategories();
@@ -317,6 +340,27 @@ export default function SubCategory() {
   // ─── Inline form JSX (NOT a sub-component — avoids focus-lost bug) ───────────
   const renderFormFields = () => (
     <>
+      {submitError && (
+        <div style={{
+          background: 'rgba(239,68,68,0.12)',
+          border: '1px solid rgba(239,68,68,0.35)',
+          borderRadius: '10px',
+          padding: '10px 14px',
+          marginBottom: '16px',
+          color: '#f87171',
+          fontSize: '13px',
+          fontWeight: 500,
+          display: 'flex',
+          alignItems: 'center',
+          gap: '8px',
+        }}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ flexShrink: 0 }}>
+            <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+          </svg>
+          <span>{submitError}</span>
+        </div>
+      )}
+
       {/* Multi-select categories */}
       <div className="form-group">
         <label className="form-label">
@@ -325,10 +369,34 @@ export default function SubCategory() {
         <MultiSelectDropdown
           options={categories}
           selected={form.selectedCategories}
-          onChange={(val) => setForm(p => ({ ...p, selectedCategories: val }))}
+          onChange={(val) => {
+            setForm(p => ({ ...p, selectedCategories: val }));
+            if (val.length > 0 && errors.categories) {
+              setErrors(p => ({ ...p, categories: '' }));
+            }
+          }}
           placeholder="Select one or more categories"
         />
-        {form.selectedCategories.length === 0 && (
+        {errors.categories ? (
+          <div style={{
+            marginTop: '8px',
+            padding: '8px 12px',
+            borderRadius: '8px',
+            background: 'rgba(239,68,68,0.12)',
+            border: '1px solid rgba(239,68,68,0.35)',
+            color: '#f87171',
+            fontSize: '12.5px',
+            fontWeight: 500,
+            display: 'flex',
+            alignItems: 'center',
+            gap: '7px',
+          }}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ flexShrink: 0 }}>
+              <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+            </svg>
+            <span>{errors.categories}</span>
+          </div>
+        ) : form.selectedCategories.length === 0 && (
           <small style={{ color: 'var(--color-text-muted)', fontSize: '12px', marginTop: 4, display: 'block' }}>
             At least one category is required.
           </small>
@@ -344,9 +412,33 @@ export default function SubCategory() {
           type="text"
           placeholder="Enter sub category name"
           value={form.name}
-          onChange={e => setForm(p => ({ ...p, name: e.target.value }))}
-          required
+          onChange={e => {
+            const val = e.target.value;
+            setForm(p => ({ ...p, name: val }));
+            if (val.trim() && errors.name) setErrors(p => ({ ...p, name: '' }));
+          }}
+          style={errors.name ? { borderColor: '#ef4444', boxShadow: '0 0 0 3px rgba(239,68,68,0.15)' } : undefined}
         />
+        {errors.name && (
+          <div style={{
+            marginTop: '8px',
+            padding: '8px 12px',
+            borderRadius: '8px',
+            background: 'rgba(239,68,68,0.12)',
+            border: '1px solid rgba(239,68,68,0.35)',
+            color: '#f87171',
+            fontSize: '12.5px',
+            fontWeight: 500,
+            display: 'flex',
+            alignItems: 'center',
+            gap: '7px',
+          }}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ flexShrink: 0 }}>
+              <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+            </svg>
+            <span>{errors.name}</span>
+          </div>
+        )}
       </div>
 
       <div className="form-group">
@@ -358,9 +450,33 @@ export default function SubCategory() {
           type="url"
           placeholder="https://example.com/sub-category-image.png"
           value={form.imageUrl}
-          onChange={e => setForm(p => ({ ...p, imageUrl: e.target.value }))}
-          required
+          onChange={e => {
+            const val = e.target.value;
+            setForm(p => ({ ...p, imageUrl: val }));
+            if (val.trim() && errors.imageUrl) setErrors(p => ({ ...p, imageUrl: '' }));
+          }}
+          style={errors.imageUrl ? { borderColor: '#ef4444', boxShadow: '0 0 0 3px rgba(239,68,68,0.15)' } : undefined}
         />
+        {errors.imageUrl && (
+          <div role="alert" style={{
+            marginTop: '8px',
+            padding: '9px 12px',
+            borderRadius: '8px',
+            background: 'rgba(239,68,68,0.12)',
+            border: '1px solid rgba(239,68,68,0.35)',
+            color: '#f87171',
+            fontSize: '12.5px',
+            fontWeight: 500,
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+          }}>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ flexShrink: 0 }}>
+              <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+            </svg>
+            <span>{errors.imageUrl}</span>
+          </div>
+        )}
       </div>
 
       <div className="form-group">
@@ -392,7 +508,7 @@ export default function SubCategory() {
         </div>
         <button
           className="btn btn-primary"
-          onClick={() => { setForm(EMPTY_FORM); setCreateOpen(true); }}
+          onClick={() => { setForm(EMPTY_FORM); setErrors({}); setSubmitError(''); setCreateOpen(true); }}
         >
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
             <line x1="12" y1="5" x2="12" y2="19" />
@@ -528,15 +644,15 @@ export default function SubCategory() {
       </div>
 
       {/* Create Modal */}
-      <Modal isOpen={createOpen} onClose={() => setCreateOpen(false)} title="Create Sub Category">
-        <form onSubmit={handleCreate}>
+      <Modal isOpen={createOpen} onClose={() => { setCreateOpen(false); setErrors({}); setSubmitError(''); }} title="Create Sub Category">
+        <form onSubmit={handleCreate} noValidate>
           {renderFormFields()}
           <div className="modal-footer">
-            <button type="button" className="btn btn-outline" onClick={() => setCreateOpen(false)}>Cancel</button>
+            <button type="button" className="btn btn-outline" onClick={() => { setCreateOpen(false); setErrors({}); setSubmitError(''); }}>Cancel</button>
             <button
               type="submit"
               className="btn btn-primary"
-              disabled={saving || form.selectedCategories.length === 0 || !form.name.trim() || !form.imageUrl.trim()}
+              disabled={saving}
             >
               {saving ? 'Creating…' : 'Create'}
             </button>
@@ -545,15 +661,15 @@ export default function SubCategory() {
       </Modal>
 
       {/* Edit Modal */}
-      <Modal isOpen={editOpen} onClose={() => setEditOpen(false)} title="Edit Sub Category">
-        <form onSubmit={handleEdit}>
+      <Modal isOpen={editOpen} onClose={() => { setEditOpen(false); setErrors({}); setSubmitError(''); }} title="Edit Sub Category">
+        <form onSubmit={handleEdit} noValidate>
           {renderFormFields()}
           <div className="modal-footer">
-            <button type="button" className="btn btn-outline" onClick={() => setEditOpen(false)}>Cancel</button>
+            <button type="button" className="btn btn-outline" onClick={() => { setEditOpen(false); setErrors({}); setSubmitError(''); }}>Cancel</button>
             <button
               type="submit"
               className="btn btn-primary"
-              disabled={saving || form.selectedCategories.length === 0 || !form.name.trim() || !form.imageUrl.trim()}
+              disabled={saving}
             >
               {saving ? 'Saving…' : 'Save Changes'}
             </button>
