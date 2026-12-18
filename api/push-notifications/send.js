@@ -4,7 +4,6 @@ import { GoogleAuth } from "google-auth-library";
 import fs from "fs";
 import path from "path";
 
-// ── Firebase Client SDK for reading Firestore ────────────────────────────────
 const firebaseConfig = {
   apiKey: "AIzaSyA5ia6m2CldgcXtxbfGRKZMLIfn6I4HgvA",
   authDomain: "alee-sports.firebaseapp.com",
@@ -51,7 +50,6 @@ function getServiceAccount() {
   return null;
 }
 
-// ── Get OAuth2 token for FCM v1 API ──────────────────────────────────────────
 async function getFCMAccessToken(serviceAccount) {
   const auth = new GoogleAuth({
     credentials: serviceAccount,
@@ -62,7 +60,6 @@ async function getFCMAccessToken(serviceAccount) {
   return tokenResponse.token;
 }
 
-// ── Send single FCM message via HTTP v1 API ──────────────────────────────────
 async function sendFCMMessage(message, serviceAccount) {
   const accessToken = await getFCMAccessToken(serviceAccount);
   const projectId = serviceAccount.project_id || "alee-sports";
@@ -86,9 +83,8 @@ async function sendFCMMessage(message, serviceAccount) {
   return data;
 }
 
-// ── Handler ──────────────────────────────────────────────────────────────────
 export default async function handler(req, res) {
-  // CORS must be set first — before any await — so OPTIONS preflight works
+
   res.setHeader("Access-Control-Allow-Credentials", true);
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "GET,OPTIONS,POST");
@@ -141,14 +137,12 @@ export default async function handler(req, res) {
 
     let results = [];
 
-    // ── 1. Topic broadcast ───────────────────────────────────────────────────
     if (topic && topic.trim()) {
       const result = await sendFCMMessage(buildMessage({ topic: topic.trim() }), serviceAccount);
       results.push({ ok: true, topic: topic.trim(), ...result });
 
-    // ── 2. All devices OR specific device IDs ────────────────────────────────
     } else {
-      // Resolve tokens from Firestore
+
       const db = getFirestore(getClientApp());
       const snapshot = await getDocs(collection(db, "deviceTokens"));
 
@@ -162,14 +156,12 @@ export default async function handler(req, res) {
         });
       }
 
-      // All Android tokens with valid token field
       let docList = snapshot.docs.filter(
         (d) =>
           d.data().token &&
           String(d.data().platform || "").trim().toLowerCase() === "android"
       );
 
-      // Filter by selected device IDs if not sending to all
       if (!sendToAll && deviceIds && deviceIds.length > 0) {
         docList = docList.filter((d) => deviceIds.includes(d.id));
       }
@@ -186,7 +178,6 @@ export default async function handler(req, res) {
         });
       }
 
-      // Send to each token individually
       for (const token of tokens) {
         try {
           const result = await sendFCMMessage(buildMessage({ token }), serviceAccount);
@@ -201,7 +192,6 @@ export default async function handler(req, res) {
     const failCount = results.filter((r) => r.ok === false).length;
     const firstError = results.find((r) => r.ok === false)?.error || "";
 
-    // ── Log sent notification to Firestore ("notifications" collection) ───────
     try {
       const db = getFirestore(getClientApp());
       const trimmedTopic = topic && topic.trim() ? topic.trim() : "";

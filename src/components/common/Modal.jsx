@@ -2,14 +2,13 @@ import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 
 export default function Modal({ isOpen, onClose, title, children }) {
-  // Close on ESC key
+
   useEffect(() => {
     const handleKey = (e) => { if (e.key === 'Escape') onClose(); };
     if (isOpen) document.addEventListener('keydown', handleKey);
     return () => document.removeEventListener('keydown', handleKey);
   }, [isOpen, onClose]);
 
-  // Lock body scroll
   useEffect(() => {
     document.body.style.overflow = isOpen ? 'hidden' : '';
     return () => { document.body.style.overflow = ''; };
@@ -20,7 +19,7 @@ export default function Modal({ isOpen, onClose, title, children }) {
   return createPortal(
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal-box" onClick={e => e.stopPropagation()}>
-        {/* Header */}
+
         <div className="modal-header">
           <h3 className="modal-title">{title}</h3>
           <button className="modal-close" onClick={onClose} aria-label="Close">
@@ -31,7 +30,6 @@ export default function Modal({ isOpen, onClose, title, children }) {
           </button>
         </div>
 
-        {/* Body */}
         <div className="modal-body">
           {children}
         </div>

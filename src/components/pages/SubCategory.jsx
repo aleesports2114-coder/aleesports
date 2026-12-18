@@ -7,7 +7,6 @@ const SUB_API = '/api/subcategories';
 const CAT_API = '/api/categories';
 const EMPTY_FORM = { selectedCategories: [], name: '', imageUrl: '', description: '', status: true };
 
-/* ─── Toggle Switch ─────────────────────────────────────────────────────────── */
 const Toggle = ({ value, onChange }) => (
   <button
     type="button"
@@ -29,12 +28,10 @@ const Toggle = ({ value, onChange }) => (
   </button>
 );
 
-/* ─── Multi-Select Dropdown Component ──────────────────────────────────────── */
 function MultiSelectDropdown({ options, selected, onChange, placeholder = 'Select categories' }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
 
-  // Close on outside click
   useEffect(() => {
     const handler = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
     document.addEventListener('mousedown', handler);
@@ -56,7 +53,7 @@ function MultiSelectDropdown({ options, selected, onChange, placeholder = 'Selec
 
   return (
     <div ref={ref} style={{ position: 'relative' }}>
-      {/* Trigger box */}
+
       <div
         className="input"
         onClick={() => setOpen(o => !o)}
@@ -93,7 +90,7 @@ function MultiSelectDropdown({ options, selected, onChange, placeholder = 'Selec
             </span>
           ))
         )}
-        {/* Chevron */}
+
         <svg
           style={{ marginLeft: 'auto', flexShrink: 0, transition: 'transform .2s', transform: open ? 'rotate(180deg)' : 'rotate(0deg)' }}
           width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
@@ -102,7 +99,6 @@ function MultiSelectDropdown({ options, selected, onChange, placeholder = 'Selec
         </svg>
       </div>
 
-      {/* Dropdown panel */}
       {open && (
         <div style={{
           position: 'absolute', top: 'calc(100% + 6px)', left: 0, right: 0, zIndex: 999,
@@ -130,7 +126,7 @@ function MultiSelectDropdown({ options, selected, onChange, placeholder = 'Selec
                   onMouseEnter={e => { if (!checked) e.currentTarget.style.background = 'var(--color-bg)'; }}
                   onMouseLeave={e => { if (!checked) e.currentTarget.style.background = 'transparent'; }}
                 >
-                  {/* Custom checkbox */}
+
                   <div style={{
                     width: 18, height: 18, borderRadius: 5, flexShrink: 0,
                     border: checked ? 'none' : '2px solid var(--color-border)',
@@ -144,7 +140,7 @@ function MultiSelectDropdown({ options, selected, onChange, placeholder = 'Selec
                       </svg>
                     )}
                   </div>
-                  {/* Avatar + Name */}
+
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1 }}>
                     {opt.imageUrl ? (
                       <img src={opt.imageUrl} alt={opt.name} style={{ width: 24, height: 24, borderRadius: 6, objectFit: 'cover' }} />
@@ -170,7 +166,6 @@ function MultiSelectDropdown({ options, selected, onChange, placeholder = 'Selec
   );
 }
 
-/* ─── Main Component ─────────────────────────────────────────────────────────── */
 export default function SubCategory() {
   const [createOpen, setCreateOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
@@ -180,7 +175,7 @@ export default function SubCategory() {
   const [deleteItem, setDeleteItem] = useState(null);
 
   const [items, setItems] = useState([]);
-  const [categories, setCategories] = useState([]);   // from MongoDB categories collection
+  const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState({});
@@ -188,7 +183,6 @@ export default function SubCategory() {
   const [search, setSearch] = useState('');
   const [filterCat, setFilterCat] = useState('');
 
-  // ─── Fetch Categories (for dropdown) ────────────────────────────────────────
   const fetchCategories = async () => {
     try {
       const res = await apiGet(CAT_API);
@@ -198,7 +192,6 @@ export default function SubCategory() {
     }
   };
 
-  // ─── Fetch Sub-Categories ────────────────────────────────────────────────────
   const fetchSubCategories = async () => {
     setLoading(true);
     try {
@@ -216,7 +209,6 @@ export default function SubCategory() {
     fetchSubCategories();
   }, []);
 
-  // ─── Form Validation ────────────────────────────────────────────────────────
   const validateForm = () => {
     const nextErrors = {};
     if (form.selectedCategories.length === 0) {
@@ -242,7 +234,6 @@ export default function SubCategory() {
     return Object.keys(nextErrors).length === 0;
   };
 
-  // ─── Create ──────────────────────────────────────────────────────────────────
   const handleCreate = async (e) => {
     e.preventDefault();
     setSubmitError('');
@@ -253,7 +244,7 @@ export default function SubCategory() {
         name: form.name.trim(),
         imageUrl: form.imageUrl.trim(),
         description: form.description.trim() || '—',
-        categories: form.selectedCategories,   // array of category names
+        categories: form.selectedCategories,
         status: form.status ? 'Active' : 'Inactive',
       });
       setForm(EMPTY_FORM);
@@ -268,7 +259,6 @@ export default function SubCategory() {
     }
   };
 
-  // ─── Open Edit ───────────────────────────────────────────────────────────────
   const openEdit = (item) => {
     setForm({
       selectedCategories: Array.isArray(item.categories) ? item.categories : [item.categories].filter(Boolean),
@@ -283,7 +273,6 @@ export default function SubCategory() {
     setEditOpen(true);
   };
 
-  // ─── Save Edit ───────────────────────────────────────────────────────────────
   const handleEdit = async (e) => {
     e.preventDefault();
     setSubmitError('');
@@ -309,7 +298,6 @@ export default function SubCategory() {
     }
   };
 
-  // ─── Delete ──────────────────────────────────────────────────────────────────
   const handleDelete = async () => {
     if (!deleteItem) return;
     try {
@@ -322,7 +310,6 @@ export default function SubCategory() {
     }
   };
 
-  // ─── Filtered list ───────────────────────────────────────────────────────────
   const filtered = items.filter(it => {
     const matchSearch = it.name.toLowerCase().includes(search.toLowerCase()) ||
       it.description.toLowerCase().includes(search.toLowerCase());
@@ -337,7 +324,6 @@ export default function SubCategory() {
     return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   };
 
-  // ─── Inline form JSX (NOT a sub-component — avoids focus-lost bug) ───────────
   const renderFormFields = () => (
     <>
       {submitError && (
@@ -361,7 +347,6 @@ export default function SubCategory() {
         </div>
       )}
 
-      {/* Multi-select categories */}
       <div className="form-group">
         <label className="form-label">
           <span style={{ color: 'var(--color-danger)' }}>*</span> Categories
@@ -500,7 +485,7 @@ export default function SubCategory() {
 
   return (
     <div className="page-wrapper animate-fade-in">
-      {/* Header */}
+
       <div className="page-header">
         <div>
           <h1>Sub Categories</h1>
@@ -518,7 +503,6 @@ export default function SubCategory() {
         </button>
       </div>
 
-      {/* Filter bar */}
       <div className="filter-bar">
         <div className="input-with-icon" style={{ flex: 1, minWidth: 220 }}>
           <svg className="input-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -534,7 +518,6 @@ export default function SubCategory() {
           />
         </div>
 
-        {/* Category filter dropdown */}
         <select
           className="input"
           style={{ width: 190 }}
@@ -558,7 +541,6 @@ export default function SubCategory() {
         </div>
       </div>
 
-      {/* Table */}
       <div className="table-wrap">
         <div className="table-scroll">
           {loading ? (
@@ -609,7 +591,6 @@ export default function SubCategory() {
                       </div>
                     </td>
 
-                    {/* Category tags */}
                     <td>
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
                         {(Array.isArray(item.categories) ? item.categories : [item.categories])
@@ -643,7 +624,6 @@ export default function SubCategory() {
         </div>
       </div>
 
-      {/* Create Modal */}
       <Modal isOpen={createOpen} onClose={() => { setCreateOpen(false); setErrors({}); setSubmitError(''); }} title="Create Sub Category">
         <form onSubmit={handleCreate} noValidate>
           {renderFormFields()}
@@ -660,7 +640,6 @@ export default function SubCategory() {
         </form>
       </Modal>
 
-      {/* Edit Modal */}
       <Modal isOpen={editOpen} onClose={() => { setEditOpen(false); setErrors({}); setSubmitError(''); }} title="Edit Sub Category">
         <form onSubmit={handleEdit} noValidate>
           {renderFormFields()}
@@ -677,7 +656,6 @@ export default function SubCategory() {
         </form>
       </Modal>
 
-      {/* Delete Confirm */}
       <ConfirmDelete
         isOpen={deleteOpen}
         onClose={() => { setDeleteOpen(false); setDeleteItem(null); }}

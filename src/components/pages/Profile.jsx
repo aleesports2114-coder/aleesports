@@ -8,7 +8,6 @@ import {
 } from 'firebase/auth';
 import { auth } from '../../firebase';
 
-// ── Toast ─────────────────────────────────────────────────────────────────────
 function Toast({ msg, type }) {
   if (!msg) return null;
   const bg    = type === 'success' ? 'rgba(34,197,94,0.12)'  : 'rgba(239,68,68,0.12)';
@@ -34,7 +33,6 @@ function Toast({ msg, type }) {
   );
 }
 
-// ── Section Card ──────────────────────────────────────────────────────────────
 function SectionCard({ title, icon, children }) {
   return (
     <div className="card" style={{
@@ -60,14 +58,12 @@ function SectionCard({ title, icon, children }) {
   );
 }
 
-// ── Main ──────────────────────────────────────────────────────────────────────
 export default function Profile() {
   const user = auth?.currentUser ?? null;
 
   const [displayName, setDisplayName] = useState(user?.displayName ?? '');
   const [email,       setEmail]       = useState(user?.email ?? '');
 
-  // password change fields
   const [currentPw,  setCurrentPw]  = useState('');
   const [newPw,      setNewPw]      = useState('');
   const [confirmPw,  setConfirmPw]  = useState('');
@@ -82,7 +78,6 @@ export default function Profile() {
     setTimeout(() => setToast({ msg: '', type: 'success' }), 3500);
   };
 
-  // ── Save profile info ──────────────────────────────────────────────────────
   const handleSaveInfo = async (e) => {
     e.preventDefault();
     if (!user) return showToast('Not logged in', 'error');
@@ -102,7 +97,6 @@ export default function Profile() {
     }
   };
 
-  // ── Change password ────────────────────────────────────────────────────────
   const handleChangePw = async (e) => {
     e.preventDefault();
     if (!newPw || newPw.length < 6)   return showToast('Password must be at least 6 characters', 'error');
@@ -129,13 +123,12 @@ export default function Profile() {
     }
   };
 
-  // ── Avatar initials ────────────────────────────────────────────────────────
   const initials = (displayName || user?.email || 'A')
     .split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
 
   return (
     <div className="page-wrapper animate-fade-in">
-      {/* Header */}
+
       <div className="page-header" style={{ marginBottom: 28 }}>
         <div>
           <h1>My Profile</h1>
@@ -147,13 +140,12 @@ export default function Profile() {
 
       <div className="profile-layout">
 
-        {/* ── Left: Avatar Card ── */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div className="card" style={{
             textAlign: 'center', padding: '36px 24px',
             background: 'var(--color-surface)', borderRadius: 18,
           }}>
-            {/* Avatar */}
+
             <div style={{ position: 'relative', display: 'inline-block', marginBottom: 20 }}>
               <div style={{
                 width: 100, height: 100, borderRadius: '50%',
@@ -181,7 +173,6 @@ export default function Profile() {
               {user?.email || 'admin@taskpilot.local'}
             </p>
 
-            {/* Role badge */}
             <div style={{
               display: 'inline-flex', alignItems: 'center', gap: 6,
               padding: '5px 14px', borderRadius: 99,
@@ -195,7 +186,6 @@ export default function Profile() {
             </div>
           </div>
 
-          {/* Info tiles */}
           <div className="card" style={{ background: 'var(--color-surface)', borderRadius: 18, padding: '16px 20px' }}>
             <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.8px', color: 'var(--color-text-muted)', marginBottom: 14 }}>Account Info</div>
             {[
@@ -214,10 +204,8 @@ export default function Profile() {
           </div>
         </div>
 
-        {/* ── Right: Forms ── */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
 
-          {/* Profile Info */}
           <SectionCard
             title="Profile Information"
             icon={<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#6366F1" strokeWidth="2" strokeLinecap="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>}
@@ -256,7 +244,6 @@ export default function Profile() {
             </form>
           </SectionCard>
 
-          {/* Change Password */}
           <SectionCard
             title="Change Password"
             icon={<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#6366F1" strokeWidth="2" strokeLinecap="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>}

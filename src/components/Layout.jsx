@@ -8,14 +8,12 @@ export default function Layout() {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const location = useLocation();
 
-  // Close mobile sidebar on route change
   useEffect(() => {
     setMobileOpen(false);
   }, [location.pathname]);
 
   const closeMobile = () => setMobileOpen(false);
 
-  // ONE unified toggle — on >=1024px it collapses, on <1024px it opens drawer
   const handleMenuToggle = () => {
     if (window.innerWidth >= 1024) {
       setIsCollapsed(prev => !prev);
@@ -28,7 +26,6 @@ export default function Layout() {
     <div className={`app-layout ${isCollapsed ? 'sidebar-collapsed' : ''}`}>
       <Sidebar isOpen={mobileOpen} isCollapsed={isCollapsed} onClose={closeMobile} />
 
-      {/* Mobile overlay */}
       <div
         className={`sidebar-overlay ${mobileOpen ? 'visible' : ''}`}
         onClick={closeMobile}

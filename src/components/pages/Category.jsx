@@ -6,7 +6,6 @@ import ConfirmDelete from '../common/ConfirmDelete';
 const API_PATH   = '/api/categories';
 const EMPTY_FORM = { name: '', imageUrl: '', description: '' };
 
-// ── Spinner ──────────────────────────────────────────────────────────────────
 const Spinner = () => (
   <div style={{ textAlign: 'center', padding: '56px 0', color: 'var(--color-text-muted)' }}>
     <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
@@ -29,7 +28,6 @@ export default function Category() {
   const [saving,     setSaving]     = useState(false);
   const [search,     setSearch]     = useState('');
 
-  // ── Fetch from MongoDB ────────────────────────────────────────────────────
   const fetchCategories = async () => {
     setLoading(true);
     try {
@@ -44,7 +42,6 @@ export default function Category() {
 
   useEffect(() => { fetchCategories(); }, []);
 
-  // ── Create ────────────────────────────────────────────────────────────────
   const handleCreate = async (e) => {
     e.preventDefault();
     if (!form.name.trim()) return;
@@ -66,7 +63,6 @@ export default function Category() {
     }
   };
 
-  // ── Open Edit ─────────────────────────────────────────────────────────────
   const openEdit = (item) => {
     setForm({
       name:        item.name,
@@ -77,7 +73,6 @@ export default function Category() {
     setEditOpen(true);
   };
 
-  // ── Save Edit ─────────────────────────────────────────────────────────────
   const handleEdit = async (e) => {
     e.preventDefault();
     if (!form.name.trim() || !editItem) return;
@@ -98,7 +93,6 @@ export default function Category() {
     }
   };
 
-  // ── Delete ────────────────────────────────────────────────────────────────
   const handleDelete = async () => {
     if (!deleteItem) return;
     try {
@@ -111,20 +105,17 @@ export default function Category() {
     }
   };
 
-  // ── Filtered list ─────────────────────────────────────────────────────────
   const filtered = items.filter(it =>
     it.name.toLowerCase().includes(search.toLowerCase()) ||
     it.description.toLowerCase().includes(search.toLowerCase())
   );
 
-  // ── Format timestamp ──────────────────────────────────────────────────────
   const fmtDate = (ts) => {
     if (!ts) return '—';
     const d = ts.toDate ? ts.toDate() : new Date(ts);
     return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   };
 
-  // ── Form Fields ───────────────────────────────────────────────────────────
   const renderFormFields = () => (
     <>
       <div className="form-group">
@@ -164,7 +155,7 @@ export default function Category() {
 
   return (
     <div className="page-wrapper animate-fade-in">
-      {/* Header */}
+
       <div className="page-header">
         <div>
           <h1>Categories</h1>
@@ -181,7 +172,6 @@ export default function Category() {
         </button>
       </div>
 
-      {/* Filter bar */}
       <div className="filter-bar">
         <div className="input-with-icon" style={{ flex: 1, minWidth: 240 }}>
           <svg className="input-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -208,7 +198,6 @@ export default function Category() {
         </div>
       </div>
 
-      {/* Table */}
       <div className="table-wrap">
         <div className="table-scroll">
           {loading ? (
@@ -320,7 +309,6 @@ export default function Category() {
         </div>
       </div>
 
-      {/* Create Modal */}
       <Modal isOpen={createOpen} onClose={() => setCreateOpen(false)} title="Create Category">
         <form onSubmit={handleCreate}>
           {renderFormFields()}
@@ -333,7 +321,6 @@ export default function Category() {
         </form>
       </Modal>
 
-      {/* Edit Modal */}
       <Modal isOpen={editOpen} onClose={() => setEditOpen(false)} title="Edit Category">
         <form onSubmit={handleEdit}>
           {renderFormFields()}
@@ -346,7 +333,6 @@ export default function Category() {
         </form>
       </Modal>
 
-      {/* Delete Confirm */}
       <ConfirmDelete
         isOpen={deleteOpen}
         onClose={() => { setDeleteOpen(false); setDeleteItem(null); }}

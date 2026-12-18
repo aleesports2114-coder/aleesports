@@ -49,9 +49,9 @@ export default function Navbar({ onMenuToggle, isCollapsed }) {
 
   return (
     <header className="navbar">
-      {/* Left — ONE hamburger + breadcrumb */}
+
       <div className="navbar-left">
-        {/* SINGLE hamburger/menu button for ALL screen sizes */}
+
         <button
           className="icon-btn"
           onClick={onMenuToggle}
@@ -65,7 +65,6 @@ export default function Navbar({ onMenuToggle, isCollapsed }) {
           </svg>
         </button>
 
-        {/* Page breadcrumb */}
         <div style={{ marginLeft: 4 }}>
           <div style={{ fontSize: 14.5, fontWeight: 700, color: 'var(--color-text-primary)', lineHeight: 1.2 }}>
             {pageInfo.title}
@@ -78,9 +77,8 @@ export default function Navbar({ onMenuToggle, isCollapsed }) {
         </div>
       </div>
 
-      {/* Right — theme + profile */}
       <div className="navbar-right">
-        {/* Theme toggle */}
+
         <button
           className="icon-btn"
           onClick={() => setTheme(t => t === 'dark' ? 'light' : 'dark')}
@@ -102,10 +100,8 @@ export default function Navbar({ onMenuToggle, isCollapsed }) {
           )}
         </button>
 
-        {/* Divider */}
         <div style={{ width: 1, height: 22, background: 'var(--color-border)', margin: '0 2px' }} />
 
-        {/* Profile dropdown */}
         <div className="profile-dropdown-wrap" ref={dropdownRef}>
           <button
             className="avatar-btn"
@@ -125,7 +121,7 @@ export default function Navbar({ onMenuToggle, isCollapsed }) {
             >
               A
             </div>
-            {/* Online dot */}
+
             <span style={{
               position: 'absolute', bottom: 0, right: 0,
               width: 8, height: 8, borderRadius: '50%',
@@ -136,7 +132,7 @@ export default function Navbar({ onMenuToggle, isCollapsed }) {
 
           {dropdownOpen && (
             <div className="profile-dropdown">
-              {/* User header */}
+
               <div style={{ padding: '10px 12px 8px', borderBottom: '1px solid var(--color-border)', marginBottom: 4 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <div style={{

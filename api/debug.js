@@ -29,7 +29,6 @@ export default async function handler(req, res) {
 
   if (req.method === "OPTIONS") return res.status(200).end();
 
-  // ── Bearer Token Auth ─────────────────────────────────────────────────────
   const BEARER_TOKEN = "alee_sports_2026_secure";
   const authHeader = req.headers?.["authorization"] || "";
   const token = authHeader.toLowerCase().startsWith("bearer ")

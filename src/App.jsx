@@ -12,13 +12,11 @@ import Alerts from './components/pages/Alerts';
 import Profile from './components/pages/Profile';
 import SplashScreen from './components/common/SplashScreen';
 
-// ── Auth Guard (original logic) ───────────────────────────────────────────────
 function RequireAuth() {
   const isAuth = localStorage.getItem('taskpilot-auth') === 'true';
   return isAuth ? <Layout /> : <Navigate to="/login" replace />;
 }
 
-// ── App ───────────────────────────────────────────────────────────────────────
 export default function App() {
   const [showSplash, setShowSplash] = useState(true);
 

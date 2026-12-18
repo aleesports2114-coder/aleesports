@@ -3,12 +3,10 @@ import { apiGet, apiPost, apiPut, apiDelete } from '../../services/api';
 import Modal from '../common/Modal';
 import ConfirmDelete from '../common/ConfirmDelete';
 
-
 const VIDEO_API = '/api/videos';
 const SUB_CAT_API = '/api/subcategories';
 const EMPTY_FORM = { label: '', subCategoryId: '', imageUrl: '', videoUrls: '', clearKey1: '', clearKey2: '', description: '', highlights: false, status: true };
 
-/* ─── Toggle Switch ─────────────────────────────────────────────────────────── */
 const Toggle = ({ value, onChange }) => (
   <button
     type="button"
@@ -30,13 +28,11 @@ const Toggle = ({ value, onChange }) => (
   </button>
 );
 
-/* ─── Sub-Category Searchable Dropdown ─────────────────────────────────────── */
 function SubCatDropdown({ options, value, onChange, placeholder = 'Select a sub category' }) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
   const ref = useRef(null);
 
-  // Close on outside click
   useEffect(() => {
     const handler = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
     document.addEventListener('mousedown', handler);
@@ -62,7 +58,7 @@ function SubCatDropdown({ options, value, onChange, placeholder = 'Select a sub 
 
   return (
     <div ref={ref} style={{ position: 'relative' }}>
-      {/* Trigger */}
+
       <div
         className="input"
         onClick={() => setOpen(o => !o)}
@@ -73,7 +69,7 @@ function SubCatDropdown({ options, value, onChange, placeholder = 'Select a sub 
       >
         {selected ? (
           <>
-            {/* Avatar */}
+
             {selected.imageUrl ? (
               <img src={selected.imageUrl} alt={selected.name}
                 style={{ width: 26, height: 26, borderRadius: 6, objectFit: 'cover', flexShrink: 0 }} />
@@ -88,7 +84,7 @@ function SubCatDropdown({ options, value, onChange, placeholder = 'Select a sub 
               </div>
             )}
             <span style={{ flex: 1, fontWeight: 600, fontSize: '14px' }}>{selected.name}</span>
-            {/* Category pills under the name */}
+
             <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', flex: 2 }}>
               {(Array.isArray(selected.categories) ? selected.categories : [selected.categories])
                 .filter(Boolean).map(cat => (
@@ -98,7 +94,7 @@ function SubCatDropdown({ options, value, onChange, placeholder = 'Select a sub 
                   }}>{cat}</span>
                 ))}
             </div>
-            {/* Clear button */}
+
             <span onClick={handleClear}
               style={{ color: 'var(--color-text-muted)', fontSize: 18, lineHeight: 1, cursor: 'pointer', flexShrink: 0 }}>
               ×
@@ -113,14 +109,13 @@ function SubCatDropdown({ options, value, onChange, placeholder = 'Select a sub 
         </svg>
       </div>
 
-      {/* Dropdown panel */}
       {open && (
         <div style={{
           position: 'absolute', top: 'calc(100% + 6px)', left: 0, right: 0, zIndex: 999,
           background: 'var(--color-surface, #1e293b)', border: '1px solid var(--color-border)',
           borderRadius: '10px', boxShadow: '0 8px 32px rgba(0,0,0,.5)',
         }}>
-          {/* Search inside dropdown */}
+
           <div style={{ padding: '10px 12px', borderBottom: '1px solid var(--color-border)' }}>
             <input
               autoFocus
@@ -156,7 +151,7 @@ function SubCatDropdown({ options, value, onChange, placeholder = 'Select a sub 
                     onMouseEnter={e => { if (!isSelected) e.currentTarget.style.background = 'var(--color-bg)'; }}
                     onMouseLeave={e => { if (!isSelected) e.currentTarget.style.background = 'transparent'; }}
                   >
-                    {/* Avatar */}
+
                     {opt.imageUrl ? (
                       <img src={opt.imageUrl} alt={opt.name}
                         style={{ width: 32, height: 32, borderRadius: 8, objectFit: 'cover', flexShrink: 0 }} />
@@ -171,7 +166,6 @@ function SubCatDropdown({ options, value, onChange, placeholder = 'Select a sub 
                       </div>
                     )}
 
-                    {/* Name + category pills */}
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontWeight: isSelected ? 700 : 500, fontSize: '14px', marginBottom: 2 }}>{opt.name}</div>
                       <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
@@ -185,7 +179,6 @@ function SubCatDropdown({ options, value, onChange, placeholder = 'Select a sub 
                       </div>
                     </div>
 
-                    {/* Checkmark */}
                     {isSelected && (
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--color-primary)" strokeWidth="2.5">
                         <polyline points="20 6 9 17 4 12" />
@@ -202,7 +195,6 @@ function SubCatDropdown({ options, value, onChange, placeholder = 'Select a sub 
   );
 }
 
-/* ─── Main Component ─────────────────────────────────────────────────────────── */
 export default function Videos() {
   const [createOpen, setCreateOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
@@ -212,13 +204,12 @@ export default function Videos() {
   const [deleteItem, setDeleteItem] = useState(null);
 
   const [items, setItems] = useState([]);
-  const [subCats, setSubCats] = useState([]);   // from MongoDB subCategories
+  const [subCats, setSubCats] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState('');
   const [filterSubCat, setFilterSubCat] = useState('');
 
-  // ─── Fetch Sub-Categories (for dropdown) ─────────────────────────────────────
   const fetchSubCats = async () => {
     try {
       const res = await apiGet(SUB_CAT_API);
@@ -228,7 +219,6 @@ export default function Videos() {
     }
   };
 
-  // ─── Fetch Videos ────────────────────────────────────────────────────────────
   const fetchVideos = async () => {
     setLoading(true);
     try {
@@ -246,11 +236,10 @@ export default function Videos() {
     fetchVideos();
   }, []);
 
-  // ─── Create ──────────────────────────────────────────────────────────────────
   const handleCreate = async (e) => {
     e.preventDefault();
     if (!form.label.trim()) return;
-    // Validate ClearKeys only when Active Status is FALSE
+
     if (!form.status && (!form.clearKey1?.trim() || !form.clearKey2?.trim())) {
       return;
     }
@@ -281,7 +270,6 @@ export default function Videos() {
     }
   };
 
-  // ─── Open Edit ───────────────────────────────────────────────────────────────
   const openEdit = (item) => {
     const isActive = item.status === 'Active' || item.status === true || (item.status === undefined && item.active !== false);
     setForm({
@@ -299,11 +287,10 @@ export default function Videos() {
     setEditOpen(true);
   };
 
-  // ─── Save Edit ───────────────────────────────────────────────────────────────
   const handleEdit = async (e) => {
     e.preventDefault();
     if (!form.label.trim() || !editItem) return;
-    // Validate ClearKeys only when Active Status is FALSE
+
     if (!form.status && (!form.clearKey1?.trim() || !form.clearKey2?.trim())) {
       return;
     }
@@ -334,7 +321,6 @@ export default function Videos() {
     }
   };
 
-  // ─── Delete ──────────────────────────────────────────────────────────────────
   const handleDelete = async () => {
     if (!deleteItem) return;
     try {
@@ -347,7 +333,6 @@ export default function Videos() {
     }
   };
 
-  // ─── Filtered list ───────────────────────────────────────────────────────────
   const filtered = items.filter(it => {
     const matchSearch = it.label?.toLowerCase().includes(search.toLowerCase());
     const matchSub = !filterSubCat || it.subCategoryId === filterSubCat;
@@ -360,7 +345,6 @@ export default function Videos() {
     return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   };
 
-  // ─── Shared Form Fields (inline JSX to avoid focus-loss) ─────────────────────
   const renderFormFields = () => (
     <>
       <div className="form-group">
@@ -377,7 +361,6 @@ export default function Videos() {
         />
       </div>
 
-      {/* Sub Category Dropdown — real data from Firestore */}
       <div className="form-group">
         <label className="form-label">
           <span style={{ color: 'var(--color-danger)' }}>*</span> Sub Category
@@ -421,7 +404,6 @@ export default function Videos() {
         </div>
       </div>
 
-      {/* ClearKey DRM inputs — only visible and required when Active Status is FALSE */}
       {!form.status && (
         <>
           <div className="form-group animate-fade-in">
@@ -485,7 +467,7 @@ export default function Videos() {
 
   return (
     <div className="page-wrapper animate-fade-in">
-      {/* Header */}
+
       <div className="page-header">
         <div>
           <h1>Videos</h1>
@@ -500,7 +482,6 @@ export default function Videos() {
         </button>
       </div>
 
-      {/* Filter bar */}
       <div className="filter-bar">
         <div className="input-with-icon" style={{ flex: 1, minWidth: 200 }}>
           <svg className="input-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -516,7 +497,6 @@ export default function Videos() {
           />
         </div>
 
-        {/* Sub-category filter from real data */}
         <select
           className="input"
           style={{ width: 210 }}
@@ -542,7 +522,6 @@ export default function Videos() {
         </div>
       </div>
 
-      {/* Table */}
       <div className="table-wrap">
         <div className="table-scroll">
           {loading ? (
@@ -658,7 +637,6 @@ export default function Videos() {
         </div>
       </div>
 
-      {/* Create Modal */}
       <Modal isOpen={createOpen} onClose={() => setCreateOpen(false)} title="Create Video">
         <form onSubmit={handleCreate}>
           {renderFormFields()}
@@ -671,7 +649,6 @@ export default function Videos() {
         </form>
       </Modal>
 
-      {/* Edit Modal */}
       <Modal isOpen={editOpen} onClose={() => setEditOpen(false)} title="Edit Video">
         <form onSubmit={handleEdit}>
           {renderFormFields()}
@@ -684,7 +661,6 @@ export default function Videos() {
         </form>
       </Modal>
 
-      {/* Delete Confirm */}
       <ConfirmDelete
         isOpen={deleteOpen}
         onClose={() => { setDeleteOpen(false); setDeleteItem(null); }}

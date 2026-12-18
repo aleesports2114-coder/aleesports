@@ -10,10 +10,7 @@ import {
 import { db } from "../../firebase";
 import ConfirmDelete from "../common/ConfirmDelete";
 
-// ── API Base ────────────────────────────────────────────────────────────────
 const API_BASE = "";
-
-// ── API & Firebase helpers ─────────────────────────────────────────────────
 
 function toISO(val) {
   if (!val) return null;
@@ -79,8 +76,6 @@ async function fetchNotificationHistory({ page = 1, limit: limitCount = 10 } = {
   };
 }
 
-// ── Send Notification ──────────────────────────────────────────────────────
-
 async function sendNotification(payload) {
   const res = await fetch(
     `${API_BASE}/push-notifications/send`,
@@ -110,8 +105,6 @@ async function sendNotification(payload) {
 
   return res.json();
 }
-
-// ── Icons ───────────────────────────────────────────────────────────────────
 
 const BellIcon = () => (
   <svg
@@ -193,8 +186,6 @@ const CheckIcon = () => (
   </svg>
 );
 
-// ── Component ──────────────────────────────────────────────────────────────
-
 export default function Notifications() {
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
@@ -222,8 +213,6 @@ export default function Notifications() {
   const [historyError, setHistoryError] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
-
-  // ── Load Devices ─────────────────────────────────────────────────────────
 
   const loadDevices = useCallback(async () => {
     setDevicesLoading(true);
@@ -279,8 +268,6 @@ export default function Notifications() {
     loadHistory();
   }, [loadHistory]);
 
-  // ── Delete Notification History Item ─────────────────────────────────────
-
   const handleDeleteHistory = async () => {
     if (!deleteTarget?.id) return;
     try {
@@ -297,8 +284,6 @@ export default function Notifications() {
       setHistoryError(err.message || "Failed to delete notification record.");
     }
   };
-
-  // ── Send Notification ────────────────────────────────────────────────────
 
   const handleSend = async (e) => {
     e.preventDefault();
@@ -355,7 +340,7 @@ export default function Notifications() {
       if (totalCount > 0 && sentCount > 0) msg += ` / ${totalCount} total`;
       if (failedCount > 0 && sentCount > 0) msg += ` (${failedCount} failed)`;
       if (errDetail) msg += ` — ${errDetail}`;
-      if (result.message) msg = result.message; // e.g. "No valid Android FCM tokens found"
+      if (result.message) msg = result.message;
 
       setSendStatus({
         type: sentCount > 0 ? "success" : "error",
@@ -379,8 +364,6 @@ export default function Notifications() {
       setSending(false);
     }
   };
-
-  // ── Pagination Helper ────────────────────────────────────────────────────
 
   function getPageButtons(currentPage, totalPages) {
     const pages = [];
@@ -439,8 +422,6 @@ export default function Notifications() {
     hours = hours % 12 || 12;
     return `${day}-${month}-${year}, ${hours}:${mins} ${ampm}`;
   }
-
-  // ── Platform Badge ───────────────────────────────────────────────────────
 
   function PlatformBadge({ platform }) {
     const p = (platform || "web").toLowerCase();
@@ -548,8 +529,6 @@ export default function Notifications() {
     return `${Math.floor(hrs / 24)}d ago`;
   }
 
-  // ── Render ────────────────────────────────────────────────────────────────
-
   return (
     <div className="page-wrapper animate-fade-in">
       <div className="page-header" style={{ marginBottom: "32px" }}>
@@ -588,7 +567,7 @@ export default function Notifications() {
       </div>
 
       <div className="notif-grid" style={{ display: "grid", gridTemplateColumns: "minmax(380px, 480px) 1fr", gap: "24px", alignItems: "start" }}>
-        {/* ── Create Notification ─────────────────────────────────────── */}
+
         <div className="card" style={{ padding: "24px", background: "var(--color-surface)" }}>
           <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "24px", paddingBottom: "16px", borderBottom: "1px solid var(--color-border)" }}>
             <BellIcon />
@@ -612,7 +591,7 @@ export default function Notifications() {
           )}
 
           <form onSubmit={handleSend} style={{ display: "flex", flexDirection: "column", gap: "18px" }}>
-            {/* Title */}
+
             <div>
               <label className="form-label" style={{ marginBottom: "6px" }}>
                 <span style={{ color: "var(--color-danger)" }}>*</span> Title
@@ -620,7 +599,6 @@ export default function Notifications() {
               <input id="notif-title" type="text" className="input" placeholder="e.g. New Live Stream" value={title} onChange={(e) => setTitle(e.target.value)} required />
             </div>
 
-            {/* Message */}
             <div>
               <label className="form-label" style={{ marginBottom: "6px" }}>
                 <span style={{ color: "var(--color-danger)" }}>*</span> Message
@@ -628,7 +606,6 @@ export default function Notifications() {
               <textarea id="notif-body" className="input" rows="3" placeholder="A new cricket stream is now available." value={body} onChange={(e) => setBody(e.target.value)} required style={{ resize: "vertical" }} />
             </div>
 
-            {/* Send To */}
             <div>
               <label className="form-label" style={{ marginBottom: "8px" }}>Send to</label>
               <div style={{ display: "inline-flex", background: "var(--color-bg)", border: "1px solid var(--color-border)", borderRadius: "var(--radius-sm)", overflow: "hidden" }}>
@@ -650,7 +627,6 @@ export default function Notifications() {
               </div>
             </div>
 
-            {/* Topic */}
             {sendTo === "topic" && (
               <div className="animate-fade-in">
                 <label className="form-label" style={{ marginBottom: "6px" }}>
@@ -663,7 +639,6 @@ export default function Notifications() {
               </div>
             )}
 
-            {/* Specific Devices */}
             {sendTo === "specific" && (
               <div className="animate-fade-in">
                 <label className="form-label" style={{ marginBottom: "6px" }}>
@@ -705,8 +680,6 @@ export default function Notifications() {
               </div>
             )}
 
-            {/* Image URL */}
-
             <div>
               <label
                 className="form-label"
@@ -733,7 +706,6 @@ export default function Notifications() {
                 }}
               />
 
-              {/* Live Image Preview — no size restrictions */}
               {imageUrl.trim() && (
                 <div style={{ marginTop: "10px" }}>
                   <img
@@ -752,13 +724,11 @@ export default function Notifications() {
               )}
             </div>
 
-            {/* Open Screen */}
             <div>
               <label className="form-label" style={{ marginBottom: "6px" }}>Open Screen</label>
               <input id="notif-screen" type="text" className="input" placeholder="e.g. home, videos, category (optional)" value={openScreen} onChange={(e) => setOpenScreen(e.target.value)} />
             </div>
 
-            {/* Submit */}
             <div style={{ marginTop: "12px", paddingTop: "20px", borderTop: "1px solid var(--color-border)", display: "flex", justifyContent: "flex-end" }}>
               <button
                 id="send-notification-btn"
@@ -782,7 +752,6 @@ export default function Notifications() {
           </form>
         </div>
 
-        {/* ── Registered Devices ───────────────────────────────────────── */}
         <div className="card" style={{ padding: 0, overflow: "hidden", background: "var(--color-surface)", display: "flex", flexDirection: "column" }}>
           <div style={{ padding: "20px 24px", borderBottom: "1px solid var(--color-border)", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
             <div>
@@ -852,7 +821,6 @@ export default function Notifications() {
             </div>
           </div>
 
-          {/* Pagination */}
           {renderPaginationBar({
             page: devicesPage,
             total: devicesTotal,
@@ -863,7 +831,6 @@ export default function Notifications() {
         </div>
       </div>
 
-      {/* ── Sent Notifications History ────────────────────────────────── */}
       <div className="card" style={{ padding: 0, overflow: "hidden", background: "var(--color-surface)", marginTop: "24px", display: "flex", flexDirection: "column" }}>
         <div style={{ padding: "20px 24px", borderBottom: "1px solid var(--color-border)", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <div>
@@ -992,7 +959,6 @@ export default function Notifications() {
         })}
       </div>
 
-      {/* Delete Confirmation Popup */}
       <ConfirmDelete
         isOpen={deleteOpen}
         onClose={() => {

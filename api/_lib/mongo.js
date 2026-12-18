@@ -6,9 +6,6 @@ const DEFAULT_MONGODB_URI =
 const globalCache = globalThis.__mongooseCache || { conn: null, promise: null };
 globalThis.__mongooseCache = globalCache;
 
-/**
- * Connect to MongoDB (cached across serverless / Vite SSR invocations).
- */
 export async function connectMongo() {
   if (globalCache.conn && mongoose.connection.readyState === 1) {
     return globalCache.conn;
@@ -32,8 +29,6 @@ export async function connectMongo() {
   globalCache.conn = await globalCache.promise;
   return globalCache.conn;
 }
-
-// ── Mongoose Schemas & Models ─────────────────────────────────────────────────
 
 const CategorySchema = new mongoose.Schema(
   {
@@ -97,11 +92,6 @@ export const Video =
 export const Alert =
   mongoose.models.Alert || mongoose.model("Alert", AlertSchema);
 
-// ── Shared HTTP & Serialization Helpers ───────────────────────────────────────
-
-/**
- * Convert a lean Mongoose document into a plain JSON object with `id` string.
- */
 export function serializeDoc(doc) {
   if (!doc) return null;
   const plain = typeof doc.toObject === "function" ? doc.toObject() : { ...doc };
@@ -134,9 +124,6 @@ export function isValidObjectId(id) {
   return typeof id === "string" && mongoose.Types.ObjectId.isValid(id);
 }
 
-/**
- * Parse JSON request body safely across Vercel and Vite dev middleware.
- */
 export async function parseRequestBody(req) {
   if (req.body && typeof req.body === "object" && Object.keys(req.body).length > 0) {
     return req.body;
@@ -169,9 +156,6 @@ export async function parseRequestBody(req) {
   });
 }
 
-/**
- * Build a standard REST CRUD handler for a Mongoose model.
- */
 export function createCrudHandler(Model, { buildCreatePayload, buildUpdatePayload, label }) {
   return async function handler(req, res) {
     setCorsHeaders(res);

@@ -17,7 +17,7 @@ function getFirebaseApp() {
 }
 
 export default async function handler(req, res) {
-  // CORS configuration
+
   res.setHeader("Access-Control-Allow-Credentials", true);
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "GET,OPTIONS,PATCH,DELETE,POST,PUT");
@@ -51,7 +51,6 @@ export default async function handler(req, res) {
 
     const db = getFirestore(getFirebaseApp());
 
-    // Store in deviceTokens collection (used across Dashboard, Notifications page, and FCM sending)
     const deviceRef = doc(db, "deviceTokens", deviceId);
 
     await setDoc(

@@ -1,7 +1,5 @@
 import { connectMongo, Alert, setCorsHeaders } from "./_lib/mongo.js";
 
-// ── Secret Token Authentication ─────────────────────────────────────────────
-// Hard-coded Bearer Token — only Authorization: Bearer <token> is accepted.
 const BEARER_TOKEN = "alee_sports_2026_secure";
 
 function extractBearerToken(req) {
@@ -21,7 +19,6 @@ function toISO(ts) {
   return String(ts);
 }
 
-// ── Handler ───────────────────────────────────────────────────────────────────
 export default async function handler(req, res) {
   setCorsHeaders(res, "GET, POST, OPTIONS");
   if (req.method === "OPTIONS") return res.status(200).end();

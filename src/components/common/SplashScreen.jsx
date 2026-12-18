@@ -7,7 +7,7 @@ export default function SplashScreen() {
       alignItems: 'center', justifyContent: 'center',
       gap: 28,
     }}>
-      {/* Logo */}
+
       <div style={{
         display: 'flex', alignItems: 'center', gap: 14,
         animation: 'splashFadeUp 0.6s ease both',
@@ -30,7 +30,6 @@ export default function SplashScreen() {
         </span>
       </div>
 
-      {/* Animated dots */}
       <div style={{
         display: 'flex', gap: 10,
         animation: 'splashFadeUp 0.6s ease 0.2s both',

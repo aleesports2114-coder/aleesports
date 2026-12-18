@@ -6,7 +6,6 @@ import ConfirmDelete from '../common/ConfirmDelete';
 const API_PATH    = '/api/alerts';
 const EMPTY_FORM  = { label: '', url: '', thumbnailUrl: '', active: false };
 
-/* ─── Toggle Switch ─────────────────────────────────────────────────────────── */
 const Toggle = ({ value, onChange }) => (
   <button
     type="button"
@@ -28,7 +27,6 @@ const Toggle = ({ value, onChange }) => (
   </button>
 );
 
-/* ─── Thumbnail Cell — shows image or broken-link fallback ──────────────────── */
 function ThumbnailCell({ src, alt }) {
   const [broken, setBroken] = useState(false);
   if (broken) {
@@ -56,7 +54,6 @@ function ThumbnailCell({ src, alt }) {
   );
 }
 
-/* ─── Main Component ─────────────────────────────────────────────────────────── */
 export default function Alerts() {
   const [createOpen, setCreateOpen] = useState(false);
   const [editOpen,   setEditOpen]   = useState(false);
@@ -69,7 +66,6 @@ export default function Alerts() {
   const [loading, setLoading] = useState(true);
   const [saving,  setSaving]  = useState(false);
 
-  // ─── Fetch from MongoDB ─────────────────────────────────────────────────────
   const fetchAlerts = async () => {
     setLoading(true);
     try {
@@ -84,7 +80,6 @@ export default function Alerts() {
 
   useEffect(() => { fetchAlerts(); }, []);
 
-  // ─── Create ──────────────────────────────────────────────────────────────────
   const handleCreate = async (e) => {
     e.preventDefault();
     if (!form.label.trim()) return;
@@ -106,14 +101,12 @@ export default function Alerts() {
     }
   };
 
-  // ─── Open Edit ───────────────────────────────────────────────────────────────
   const openEdit = (item) => {
     setForm({ label: item.label, url: item.url, thumbnailUrl: item.thumbnailUrl, active: item.active });
     setEditItem(item);
     setEditOpen(true);
   };
 
-  // ─── Save Edit ───────────────────────────────────────────────────────────────
   const handleEdit = async (e) => {
     e.preventDefault();
     if (!form.label.trim() || !editItem) return;
@@ -135,7 +128,6 @@ export default function Alerts() {
     }
   };
 
-  // ─── Delete ──────────────────────────────────────────────────────────────────
   const handleDelete = async () => {
     if (!deleteItem) return;
     try {
@@ -154,7 +146,6 @@ export default function Alerts() {
     return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   };
 
-  // ─── Inline form JSX (NOT a sub-component — avoids focus-lost bug) ───────────
   const renderFormFields = () => (
     <>
       <div className="form-group">
@@ -195,7 +186,7 @@ export default function Alerts() {
           value={form.thumbnailUrl}
           onChange={e => setForm(p => ({ ...p, thumbnailUrl: e.target.value }))}
         />
-        {/* Live thumbnail preview */}
+
         {form.thumbnailUrl && (
           <div style={{ marginTop: 8 }}>
             <img
@@ -217,7 +208,7 @@ export default function Alerts() {
 
   return (
     <div className="page-wrapper animate-fade-in">
-      {/* Header */}
+
       <div className="page-header">
         <div>
           <h1>Alerts</h1>
@@ -232,7 +223,6 @@ export default function Alerts() {
         </button>
       </div>
 
-      {/* Table */}
       <div className="table-wrap">
         <div className="table-scroll">
           {loading ? (
@@ -314,7 +304,6 @@ export default function Alerts() {
         </div>
       </div>
 
-      {/* Create Modal */}
       <Modal isOpen={createOpen} onClose={() => setCreateOpen(false)} title="Create Alert">
         <form onSubmit={handleCreate}>
           {renderFormFields()}
@@ -327,7 +316,6 @@ export default function Alerts() {
         </form>
       </Modal>
 
-      {/* Edit Modal */}
       <Modal isOpen={editOpen} onClose={() => setEditOpen(false)} title="Edit Alert">
         <form onSubmit={handleEdit}>
           {renderFormFields()}
@@ -340,7 +328,6 @@ export default function Alerts() {
         </form>
       </Modal>
 
-      {/* Delete Confirm */}
       <ConfirmDelete
         isOpen={deleteOpen}
         onClose={() => { setDeleteOpen(false); setDeleteItem(null); }}

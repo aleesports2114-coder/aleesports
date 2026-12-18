@@ -28,7 +28,6 @@ async function seedData() {
     const catName = catItem.category_name;
     if (!catName) continue;
 
-    // 1. Category Save or Find
     let catDoc = await Category.findOne({ name: catName });
     if (catDoc) {
       console.log(`Category existing: "${catName}" (${catDoc._id})`);
@@ -49,7 +48,6 @@ async function seedData() {
       const subName = subItem.subcategory_name;
       if (!subName) continue;
 
-      // 2. SubCategory Save or Find or Update
       let subDoc = await SubCategory.findOne({ name: subName });
       if (subDoc) {
         const existingCats = Array.isArray(subDoc.categories) ? subDoc.categories : [];
@@ -80,7 +78,6 @@ async function seedData() {
         const streamUrl = vidItem.url || (Array.isArray(vidItem.videoUrls) ? vidItem.videoUrls[0] : null);
         const videoUrls = streamUrl ? [streamUrl] : [];
 
-        // 3. Video Save or Find
         const existingVid = await Video.findOne({ subCategoryId: subId, label: vidLabel });
         if (!existingVid) {
           const vidDoc = await Video.create({

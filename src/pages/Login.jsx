@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
-// ── Login Loading Overlay ─────────────────────────────────────────────────────
 function LoginLoading() {
   return (
     <div style={{
@@ -61,7 +60,6 @@ function LoginLoading() {
   );
 }
 
-// ── Login Page ────────────────────────────────────────────────────────────────
 const ADMIN_EMAIL    = 'alee@sports.com';
 const ADMIN_PASSWORD = 'alee1234';
 

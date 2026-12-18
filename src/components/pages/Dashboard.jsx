@@ -4,7 +4,6 @@ import { apiGet, apiPut, apiDelete } from '../../services/api';
 import Modal from '../common/Modal';
 import ConfirmDelete from '../common/ConfirmDelete';
 
-// ── Skeleton ─────────────────────────────────────────────────────────────────
 const StatSkeleton = () => (
   <div style={{
     background: 'var(--color-surface)', border: '1px solid var(--color-border)',
@@ -19,7 +18,6 @@ const StatSkeleton = () => (
   </div>
 );
 
-// ── Stat Card ─────────────────────────────────────────────────────────────────
 function StatCard({ label, count, sub, icon, gradient, glowColor, onClick }) {
   const [hovered, setHovered] = useState(false);
   return (
@@ -59,8 +57,6 @@ function StatCard({ label, count, sub, icon, gradient, glowColor, onClick }) {
   );
 }
 
-
-// ── Dashboard ─────────────────────────────────────────────────────────────────
 export default function Dashboard() {
   const [counts, setCounts] = useState({ categories: 0, subCategories: 0, videos: 0 });
   const [latestCategories, setLatestCategories] = useState([]);
@@ -68,7 +64,6 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
 
-  // CRUD State for Categories
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [editItem, setEditItem] = useState(null);
@@ -90,7 +85,6 @@ export default function Dashboard() {
 
   useEffect(() => { fetchData(); }, []);
 
-  // ── Open Edit ─────────────────────────────────────────────────────────────
   const openEdit = (item, e) => {
     e.stopPropagation();
     setForm({
@@ -102,7 +96,6 @@ export default function Dashboard() {
     setEditOpen(true);
   };
 
-  // ── Save Edit ─────────────────────────────────────────────────────────────
   const handleEdit = async (e) => {
     e.preventDefault();
     if (!form.name.trim() || !editItem) return;
@@ -123,7 +116,6 @@ export default function Dashboard() {
     }
   };
 
-  // ── Delete ────────────────────────────────────────────────────────────────
   const handleDelete = async () => {
     if (!deleteItem) return;
     try {
@@ -136,14 +128,12 @@ export default function Dashboard() {
     }
   };
 
-  // ── Format timestamp ──────────────────────────────────────────────────────
   const fmtDate = (ts) => {
     if (!ts) return '—';
     const d = ts.toDate ? ts.toDate() : new Date(ts);
     return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   };
 
-  // ── Form Fields ───────────────────────────────────────────────────────────
   const renderFormFields = () => (
     <>
       <div className="form-group">
@@ -215,7 +205,7 @@ export default function Dashboard() {
 
   return (
     <div className="page-wrapper animate-fade-in">
-      {/* ── Header ── */}
+
       <div className="page-header">
         <div>
           <h1 style={{
@@ -241,7 +231,6 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* ── Stat Cards ── */}
       <div className="stat-cards" style={{ marginBottom: 28 }}>
         {loading ? (
           <><StatSkeleton /><StatSkeleton /><StatSkeleton /></>
@@ -250,7 +239,6 @@ export default function Dashboard() {
         )}
       </div>
 
-      {/* ── Recent Categories ── */}
       <div className="card" style={{ padding: '20px', background: 'var(--color-surface)', borderRadius: 16 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20, flexWrap: 'wrap', gap: 12 }}>
           <h2 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: 'var(--color-text-primary)' }}>
@@ -279,9 +267,9 @@ export default function Dashboard() {
                 <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
               </svg>
             </div>
-            <button 
+            <button
               onClick={() => navigate('/category')}
-              className="btn" 
+              className="btn"
               style={{ background: 'rgba(99,102,241,0.1)', color: '#818CF8', border: '1px solid rgba(99,102,241,0.2)' }}
             >
               See All
@@ -397,7 +385,6 @@ export default function Dashboard() {
         )}
       </div>
 
-      {/* Edit Modal */}
       <Modal isOpen={editOpen} onClose={() => setEditOpen(false)} title="Edit Category">
         <form onSubmit={handleEdit}>
           {renderFormFields()}
@@ -410,7 +397,6 @@ export default function Dashboard() {
         </form>
       </Modal>
 
-      {/* Delete Confirm */}
       <ConfirmDelete
         isOpen={deleteOpen}
         onClose={() => { setDeleteOpen(false); setDeleteItem(null); }}

@@ -66,7 +66,6 @@ const navItems = [
   },
 ];
 
-// AS Logo SVG (matches favicon.svg exactly)
 const ASLogo = () => (
   <svg viewBox="0 0 100 100" width="24" height="24" xmlns="http://www.w3.org/2000/svg">
     <defs>
@@ -82,7 +81,7 @@ const ASLogo = () => (
 export default function Sidebar({ isOpen, isCollapsed, onClose }) {
   return (
     <aside className={`sidebar ${isOpen ? 'open' : ''} ${isCollapsed ? 'collapsed' : ''}`}>
-      {/* Logo */}
+
       <div className="sidebar-logo">
         <div className="sidebar-logo-icon">
           <ASLogo />
@@ -94,7 +93,6 @@ export default function Sidebar({ isOpen, isCollapsed, onClose }) {
         )}
       </div>
 
-      {/* Navigation */}
       <nav className="sidebar-nav">
         {!isCollapsed && (
           <div className="sidebar-section-label">Navigation</div>
@@ -115,7 +113,6 @@ export default function Sidebar({ isOpen, isCollapsed, onClose }) {
         ))}
       </nav>
 
-      {/* Bottom section */}
       {!isCollapsed && (
         <div className="sidebar-bottom">
           <div style={{

@@ -17,8 +17,6 @@ import {
   parseRequestBody,
 } from "../_lib/mongo.js";
 
-// ── Firebase Init (Notifications / deviceTokens only) ─────────────────────────
-
 const firebaseConfig = {
   apiKey: "AIzaSyA5ia6m2CldgcXtxbfGRKZMLIfn6I4HgvA",
   authDomain: "alee-sports.firebaseapp.com",
@@ -34,17 +32,12 @@ function getFirebaseApp() {
   return getApps()[0];
 }
 
-// ── CORS Headers ────────────────────────────────────────────────────────────────
-
 function setCorsHeaders(res) {
   res.setHeader("Access-Control-Allow-Credentials", true);
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type, Accept, Authorization");
 }
-
-// ── Secret Token Authentication ─────────────────────────────────────────────
-// Hard-coded Bearer Token — only Authorization: Bearer <token> is accepted.
 
 export const BEARER_TOKEN = "alee_sports_2026_secure";
 
@@ -60,13 +53,6 @@ export function isValidSecretToken(token) {
 }
 
 export { parseRequestBody };
-
-// ── Nested Builder ──────────────────────────────────────────────────────────────
-// Returns ONLY { app_name, videos: [ Category -> SubCategories -> Videos ] }
-//
-// Matching rules:
-//   SubCategory -> Category : subCategory.categories[].includes(category.name)
-//   Video -> SubCategory    : video.subCategoryId === subCategory.id
 
 function buildCleanNested({ categories, subCategories, videos }) {
   return categories
@@ -137,13 +123,10 @@ function buildCleanNested({ categories, subCategories, videos }) {
     });
 }
 
-// ── POST: Nested Category → SubCategories → Videos (MongoDB) ─────────────────
-
 async function handleNestedPost(categoryObj) {
   const catName = categoryObj.category_name || categoryObj.name;
   if (!catName) throw new Error("category_name or name is required");
 
-  // 1. Category — find existing or create new
   let catDoc = await Category.findOne({ name: catName });
   if (!catDoc) {
     catDoc = await Category.create({
@@ -161,7 +144,6 @@ async function handleNestedPost(categoryObj) {
     const subName = sub.subcategory_name || sub.name;
     if (!subName) continue;
 
-    // 2. SubCategory — find existing or create; update categories[] if needed
     let subDoc = await SubCategory.findOne({ name: subName });
     if (subDoc) {
       const existingCats = Array.isArray(subDoc.categories) ? subDoc.categories : [];
@@ -191,7 +173,6 @@ async function handleNestedPost(categoryObj) {
         ? rawUrls.filter(Boolean)
         : [rawUrls].filter(Boolean);
 
-      // 3. Video — find existing or create
       let vidDoc = await Video.findOne({ subCategoryId: subId, label: vidLabel });
       if (!vidDoc) {
         vidDoc = await Video.create({
@@ -246,8 +227,6 @@ async function handleNestedPost(categoryObj) {
   };
 }
 
-// ── POST Handler ────────────────────────────────────────────────────────────
-
 async function handlePost(req, res) {
   const body = req.body;
 
@@ -255,7 +234,6 @@ async function handlePost(req, res) {
     return res.status(400).json({ error: "JSON body required" });
   }
 
-  // ── Case 0: Flutter device-token registration { token, deviceId, platform } (Firestore) ─
   if (
     !Array.isArray(body) &&
     (body.token !== undefined || body.deviceId !== undefined || body.platform !== undefined) &&
@@ -301,7 +279,6 @@ async function handlePost(req, res) {
 
   await connectMongo();
 
-  // ── Case A: Array or wrapper object (videos/categories array) ────────────
   let itemsToProcess = null;
   if (Array.isArray(body)) {
     itemsToProcess = body;
@@ -323,7 +300,6 @@ async function handlePost(req, res) {
     });
   }
 
-  // ── Case B: Single nested category object ────────────────────────────────
   if (body.category_name || body.subcategories) {
     const created = await handleNestedPost(body);
     return res.status(201).json({
@@ -333,7 +309,6 @@ async function handlePost(req, res) {
     });
   }
 
-  // ── Case C: Flat payload with type field ─────────────────────────────────
   const { type, ...fields } = body;
 
   if (!type) {
@@ -395,8 +370,6 @@ async function handlePost(req, res) {
   });
 }
 
-// ── Main Handler ─────────────────────────────────────────────────────────────
-
 export default async function handler(req, res) {
   setCorsHeaders(res);
 
@@ -445,10 +418,8 @@ export default async function handler(req, res) {
   }
 }
 
-// ── GET Handler ───────────────────────────────────────────────────────────────
-
 async function handleGet(req, res) {
-  // ── ?type=tokens → return real Android device tokens from Firestore ──────
+
   if (req.query?.type === "tokens") {
     const db = getFirestore(getFirebaseApp());
     const tokensSnap = await getDocs(collection(db, "deviceTokens"));
@@ -471,7 +442,6 @@ async function handleGet(req, res) {
     });
   }
 
-  // ── Default: return nested content from MongoDB (categories → subcategories → videos) ──
   await connectMongo();
   const [catDocs, subDocs, vidDocs] = await Promise.all([
     Category.find().lean(),
