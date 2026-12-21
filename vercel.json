@@ -26,6 +26,14 @@
       "destination": "/api/alert"
     },
     {
+      "source": "/ad-ids",
+      "destination": "/api/ad-id"
+    },
+    {
+      "source": "/ad-ids/",
+      "destination": "/api/ad-id"
+    },
+    {
       "source": "/((?!api/|app-ads\\.txt).*)",
       "destination": "/index.html"
     }

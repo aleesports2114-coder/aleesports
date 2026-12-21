@@ -8,6 +8,7 @@ const pageTitles = {
   '/videos':        { title: 'Videos', sub: 'Manage uploaded videos' },
   '/notifications': { title: 'Notifications', sub: 'Push notification center' },
   '/alerts':        { title: 'Alerts', sub: 'System alert management' },
+  '/ad-ids':        { title: 'Ad IDs', sub: 'Category-wise ad unit IDs' },
   '/profile':       { title: 'Profile', sub: 'Account settings' },
 };
 

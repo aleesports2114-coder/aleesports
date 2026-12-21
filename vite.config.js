@@ -17,6 +17,9 @@ const LOCAL_API_ROUTES = {
   '/api/subcategories': '/api/subcategories.js',
   '/api/videos': '/api/videos.js',
   '/api/alerts': '/api/alerts.js',
+  '/api/ad-ids': '/api/ad-ids.js',
+  '/api/ad-id': '/api/ad-id.js',
+  '/ad-ids': '/api/ad-id.js',
 };
 
 function localApiPlugin() {

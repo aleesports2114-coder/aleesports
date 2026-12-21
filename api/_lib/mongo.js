@@ -80,6 +80,18 @@ const AlertSchema = new mongoose.Schema(
   { timestamps: true, collection: "alerts" }
 );
 
+const AdIdSchema = new mongoose.Schema(
+  {
+    categoryId: { type: String, required: true, unique: true, trim: true },
+    categoryName: { type: String, required: true, trim: true },
+    appOpen: { type: String, default: "", trim: true },
+    interstitial: { type: String, default: "", trim: true },
+    native: { type: String, default: "", trim: true },
+    banner: { type: String, default: "", trim: true },
+  },
+  { timestamps: true, collection: "adIds" }
+);
+
 export const Category =
   mongoose.models.Category || mongoose.model("Category", CategorySchema);
 
@@ -91,6 +103,9 @@ export const Video =
 
 export const Alert =
   mongoose.models.Alert || mongoose.model("Alert", AlertSchema);
+
+export const AdId =
+  mongoose.models.AdId || mongoose.model("AdId", AdIdSchema);
 
 export function serializeDoc(doc) {
   if (!doc) return null;

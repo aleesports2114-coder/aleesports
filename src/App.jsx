@@ -9,6 +9,7 @@ import SubCategory from './components/pages/SubCategory';
 import Videos from './components/pages/Videos';
 import Notifications from './components/pages/Notifications';
 import Alerts from './components/pages/Alerts';
+import AdIds from './components/pages/AdIds';
 import Profile from './components/pages/Profile';
 import SplashScreen from './components/common/SplashScreen';
 
@@ -40,6 +41,7 @@ export default function App() {
           <Route path="/videos"        element={<Videos />} />
           <Route path="/notifications" element={<Notifications />} />
           <Route path="/alerts"        element={<Alerts />} />
+          <Route path="/ad-ids"        element={<AdIds />} />
           <Route path="/profile"       element={<Profile />} />
         </Route>
 

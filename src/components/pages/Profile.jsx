@@ -298,7 +298,6 @@ export default function Profile() {
                 </div>
               </div>
 
-              {/* Strength indicator */}
               {newPw && (
                 <div>
                   <div style={{ fontSize: 11.5, color: 'var(--color-text-muted)', marginBottom: 5 }}>
